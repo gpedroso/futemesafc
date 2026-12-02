@@ -143,12 +143,16 @@ SoundManager          → Áudio sintetizado (Web Audio API)
 
 FutmesaGame           → Classe principal do jogo
   initThree()         → Renderer, câmera, iluminação
-  buildOlympicGym()   → Chão de madeira, tapete, paredes, quadros
-  buildFC26Grandstands() → Arquibancadas 360° com torcedores estilo EA FC
+  buildOlympicGym()   → Chão de madeira, tapete, paredes, quadros (`gymGroup`)
+  buildFC26Grandstands() → Arquibancadas 360° com torcedores estilo EA FC (`gymGroup`)
+  buildBeachArena()   → Praia de Copacabana: areia, fitas, mar com ondas, calçadão, coqueiros, guarda-sóis e pedestres caminhando (`beachGroup`)
+  updateBeach()       → Animação das ondas e caminhada suave dos pedestres na praia
+  setArena()          → Alterna visibilidade, céu, neblina e iluminação entre Ginásio e Praia
   buildUltraVisibleTable() → Mesa curvada oficial + rede + postes dourados
-  buildRefereeNPC()   → Árbitro 3D com animação de braço apontando
+  buildRefereeNPC()   → Árbitro 3D exclusivo do Ginásio Olímpico (`gymGroup`) com animação de braço apontando
   buildBall()         → Bola Mikasa FT-5 Goalmaster com textura procedural
-  buildCharacters()   → Jogador (azul) e CPU (vermelho)
+  buildCharacters()   → Lucas (camiseta/shorts pretos, descalço, tatuagens, relógio) e Player 2 (agasalho preto 3 listras)
+  animateCharacterLimbs() → Animações articuladas de corrida, controle [Z] e chute [X]
   setupEvents()       → Teclado, mouse, scroll, pointer lock, botões
   updatePhysics(dt)   → Física da bola, colisões mesa/rede/chão, scoring
   updatePlayer(dt)    → Movimento, câmera 3ª pessoa, zoom
@@ -201,6 +205,8 @@ O personagem não consegue entrar dentro ou atravessar a mesa.
 | 7.1 | Nov 2026 | Mesa aumentada em 20% (3,6m→4,32m / 1,9m→2,28m) |
 | 7.2 | Nov 2026 | Torcedores com camisas reais do EA FC (Real Madrid, Tottenham, Brasil); faixas suspensas; quadros históricos nas paredes; poses individualizadas (punho no ar, cachecol, gritando) |
 | 8.0 | Nov 2026 | Mesa +20% novamente (4,32m→5,18m / 2,28m→2,74m); alcance do [Z] e [X] reduzido para 1.4m/1.6m (só pega bola quando está perto E no lado certo); CPU corrigido para nunca espelhar o jogador e só agir quando a bola está no seu lado (z < 0) |
+| 9.0 | Dez 2026 | Novos personagens 3D fiéis às fotos: **Lucas** (pele bronzeada, degradê, barba/bigode, camiseta e shorts pretos, descalço, relógio esportivo no pulso esquerdo e tatuagens no antebraço direito e perna esquerda) e **Player 2** (agasalho preto estilo Adidas com 3 listras brancas, high-top fade e tênis preto/azul); animações articuladas de braços/pernas e pose de domínio no `[Z]` |
+| 10.0 | Dez 2026 | Nova arena **Praia de Copacabana** (selecionável após a dificuldade): dia ensolarado no Rio, areia dourada com fitas azuis da quadra, mar azul-turquesa com ondas animadas, calçadão português de Copacabana, coqueiros, guarda-sóis e pessoas caminhando suavemente ao redor da quadra e no calçadão (sem morros no fundo, sem placas de publicidade, sem torcida e sem juiz na praia; juiz NPC mantido apenas no Ginásio Olímpico) |
 
 ---
 
@@ -211,7 +217,7 @@ O personagem não consegue entrar dentro ou atravessar a mesa.
 - [ ] Música de fundo ambiente (torcida barulhenta sintetizada)
 - [ ] Placar animado com flash ao ponto
 - [ ] Modo torneio (melhor de 3 sets)
-- [ ] Personagem com rosto do Lucas (textura custom)
+- [x] Personagem com rosto do Lucas (textura custom)
 - [ ] Skins alternativas para a mesa
 
 ---

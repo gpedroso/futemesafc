@@ -142,18 +142,30 @@ class FutmesaGame {
     // Torcedores para animação EA FC
     this.crowdMembers = [];
     this.celebrationIntensity = 0;
+    this.arena = 'gym';
+    this.beachAnimatedWaves = [];
+    this.beachWalkers = [];
+    this.oceanTex = null;
 
     this.diffBadge = document.getElementById('current-diff-badge');
 
     this.initThree();
+    this.gymGroup = new THREE.Group();
+    this.beachGroup = new THREE.Group();
+    this.beachGroup.visible = false;
+    this.scene.add(this.gymGroup);
+    this.scene.add(this.beachGroup);
+
     this.buildOlympicGym();
     this.buildFC26Grandstands();
+    this.buildBeachArena();
     this.buildUltraVisibleTable();
     this.buildRefereeNPC();
     this.buildBall();
     this.buildCharacters();
     this.setupEvents();
 
+    this.setArena('gym');
     this.resetRound('player');
     this.animate = this.animate.bind(this);
     requestAnimationFrame(this.animate);
@@ -170,6 +182,43 @@ class FutmesaGame {
     }
   }
 
+  setArena(arenaType) {
+    this.arena = arenaType;
+    const isBeach = (arenaType === 'beach');
+
+    if (this.gymGroup) this.gymGroup.visible = !isBeach;
+    if (this.beachGroup) this.beachGroup.visible = isBeach;
+
+    if (isBeach) {
+      this.scene.background = new THREE.Color(0x60a5fa);
+      this.scene.fog = new THREE.FogExp2(0xbae6fd, 0.0055);
+      this.ambientLight.color.setHex(0xfffbeb);
+      this.ambientLight.intensity = 0.78;
+      this.tableSpot.intensity = 0.35;
+      this.sunLight.intensity = 1.35;
+      this.light1.intensity = 0.4;
+      this.light2.intensity = 0.35;
+    } else {
+      this.scene.background = new THREE.Color(0x060c18);
+      this.scene.fog = new THREE.FogExp2(0x060c18, 0.012);
+      this.ambientLight.color.setHex(0xffffff);
+      this.ambientLight.intensity = 0.55;
+      this.tableSpot.intensity = 1.85;
+      this.sunLight.intensity = 0;
+      this.light1.intensity = 0.6;
+      this.light2.intensity = 0.5;
+    }
+
+    const locEl = document.getElementById('broadcast-loc');
+    const cardTitle = document.getElementById('arena-card-title');
+    const cardLine1 = document.getElementById('arena-card-line1');
+    if (locEl) locEl.innerText = isBeach ? 'COPACABANA, RIO DE JANEIRO' : 'RIO DE JANEIRO, BRASIL';
+    if (cardTitle) cardTitle.innerText = isBeach ? '🏖️ Praia de Copacabana' : '🏟️ Estádio FIFA Style';
+    if (cardLine1) cardLine1.innerText = isBeach
+      ? 'Areia dourada, mar com ondas e calçadão do Rio'
+      : 'Torcida densa idêntica às fotos do EA FC';
+  }
+
   initThree() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x060c18);
@@ -179,7 +228,7 @@ class FutmesaGame {
       60,
       window.innerWidth / window.innerHeight,
       0.1,
-      120
+      160
     );
 
     this.renderer = new THREE.WebGLRenderer({
@@ -192,10 +241,10 @@ class FutmesaGame {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
-    this.scene.add(ambientLight);
+    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+    this.scene.add(this.ambientLight);
 
-    // Refletor principal sobre a mesa
+    // Refletor principal sobre a mesa (Ginásio)
     this.tableSpot = new THREE.SpotLight(0xffffff, 1.85);
     this.tableSpot.position.set(0, 9.5, 0);
     this.tableSpot.target.position.set(0, 0.75, 0);
@@ -207,14 +256,28 @@ class FutmesaGame {
     this.scene.add(this.tableSpot);
     this.scene.add(this.tableSpot.target);
 
-    // Iluminação do estádio estilo broadcast EA FC
-    const light1 = new THREE.DirectionalLight(0x93c5fd, 0.6);
-    light1.position.set(-14, 15, 14);
-    this.scene.add(light1);
+    // Sol tropical da Praia
+    this.sunLight = new THREE.DirectionalLight(0xfff7ed, 0);
+    this.sunLight.position.set(22, 26, -30);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.width = 2048;
+    this.sunLight.shadow.mapSize.height = 2048;
+    this.sunLight.shadow.camera.near = 2;
+    this.sunLight.shadow.camera.far = 90;
+    this.sunLight.shadow.camera.left = -20;
+    this.sunLight.shadow.camera.right = 20;
+    this.sunLight.shadow.camera.top = 20;
+    this.sunLight.shadow.camera.bottom = -20;
+    this.scene.add(this.sunLight);
 
-    const light2 = new THREE.DirectionalLight(0xfef08a, 0.5);
-    light2.position.set(14, 15, -14);
-    this.scene.add(light2);
+    // Iluminação do estádio estilo broadcast EA FC
+    this.light1 = new THREE.DirectionalLight(0x93c5fd, 0.6);
+    this.light1.position.set(-14, 15, 14);
+    this.scene.add(this.light1);
+
+    this.light2 = new THREE.DirectionalLight(0xfef08a, 0.5);
+    this.light2.position.set(14, 15, -14);
+    this.scene.add(this.light2);
   }
 
   buildOlympicGym() {
@@ -244,7 +307,7 @@ class FutmesaGame {
     const floor = new THREE.Mesh(floorGeo, floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
-    this.scene.add(floor);
+    this.gymGroup.add(floor);
 
     // Tapete olímpico azul ao redor da mesa ampliada em 20%
     const carpetGeo = new THREE.PlaneGeometry(14.0, 23.0);
@@ -256,14 +319,14 @@ class FutmesaGame {
     carpet.rotation.x = -Math.PI / 2;
     carpet.position.y = 0.005;
     carpet.receiveShadow = true;
-    this.scene.add(carpet);
+    this.gymGroup.add(carpet);
 
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const createLine = (w, h, x, z) => {
       const lineMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lineMat);
       lineMesh.rotation.x = -Math.PI / 2;
       lineMesh.position.set(x, 0.008, z);
-      this.scene.add(lineMesh);
+      this.gymGroup.add(lineMesh);
     };
     // Linhas proporcionais à mesa nova (5.18m x 2.74m)
     createLine(13.2, 0.08, 0, -11.0);
@@ -277,7 +340,7 @@ class FutmesaGame {
       const wall = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat);
       wall.position.set(x, y, z);
       wall.rotation.y = rotY;
-      this.scene.add(wall);
+      this.gymGroup.add(wall);
     };
     createWall(54, 16, 0, 8, -27, 0);
     createWall(54, 16, 0, 8, 27, Math.PI);
@@ -335,7 +398,7 @@ class FutmesaGame {
       picMesh.position.z = 0.05;
       frameGroup.add(picMesh);
 
-      this.scene.add(frameGroup);
+      this.gymGroup.add(frameGroup);
     };
 
     createPhotoFrame(-18, 5.5, -26.8, 0, 'REAL MADRID LEGENDS');
@@ -864,7 +927,7 @@ class FutmesaGame {
       }
       group.add(hangingBanner);
 
-      this.scene.add(group);
+      this.gymGroup.add(group);
     };
 
     // 4 SETORES DA ARENA (360° TOTAL) COM O ESTILO DENSE DO EA FC E FAIXAS DAS FOTOS
@@ -872,6 +935,535 @@ class FutmesaGame {
     createGrandstand('x', 1, 7.8, 25.0, 'futmesa • adidas fotbol');
     createGrandstand('z', -1, 13.5, 22.0, 'EA SPORTS FC 27 • FUTMESA CHAMPIONS');
     createGrandstand('z', 1, 13.5, 22.0, 'TORCIDA BRASIL • #LUCAS10');
+  }
+
+  // --- CENÁRIO PRAIA DE COPACABANA (DIA ENSOLARADO NO RIO, SEM TORCIDA) ---
+  buildBeachArena() {
+    // 1. Cúpula do Céu Tropical Ensolarado
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 512;
+    skyCanvas.height = 256;
+    const sCtx = skyCanvas.getContext('2d');
+    const skyGrad = sCtx.createLinearGradient(0, 0, 0, 256);
+    skyGrad.addColorStop(0.0, '#0369a1');
+    skyGrad.addColorStop(0.35, '#0ea5e9');
+    skyGrad.addColorStop(0.55, '#bae6fd');
+    skyGrad.addColorStop(1.0, '#fde68a');
+    sCtx.fillStyle = skyGrad;
+    sCtx.fillRect(0, 0, 512, 256);
+
+    // Nuvens brancas leves no céu
+    sCtx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    [[70, 86, 36, 12], [190, 72, 48, 14], [340, 92, 42, 13], [440, 76, 32, 11]].forEach(([cx, cy, rx, ry]) => {
+      sCtx.beginPath();
+      sCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      sCtx.ellipse(cx - rx * 0.45, cy + 4, rx * 0.55, ry * 0.8, 0, 0, Math.PI * 2);
+      sCtx.ellipse(cx + rx * 0.45, cy + 4, rx * 0.5, ry * 0.75, 0, 0, Math.PI * 2);
+      sCtx.fill();
+    });
+
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(115, 24, 16),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+    );
+    this.beachGroup.add(skyDome);
+
+    // Sol brilhante no céu
+    const sunDisc = new THREE.Mesh(
+      new THREE.SphereGeometry(4.2, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false })
+    );
+    sunDisc.position.set(34, 38, -68);
+    this.beachGroup.add(sunDisc);
+
+    const sunHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(7.2, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.25, fog: false })
+    );
+    sunHalo.position.copy(sunDisc.position);
+    this.beachGroup.add(sunHalo);
+
+    // 2. Areia Dourada de Copacabana
+    const sandCanvas = document.createElement('canvas');
+    sandCanvas.width = 512;
+    sandCanvas.height = 512;
+    const sandCtx = sandCanvas.getContext('2d');
+    sandCtx.fillStyle = '#e7c98a';
+    sandCtx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 6500; i++) {
+      const sx = (i * 73) % 512;
+      const sy = (i * 139) % 512;
+      sandCtx.fillStyle = (i % 2 === 0) ? 'rgba(180, 132, 62, 0.22)' : 'rgba(255, 244, 214, 0.24)';
+      sandCtx.fillRect(sx, sy, 2, 2);
+    }
+    const sandTex = new THREE.CanvasTexture(sandCanvas);
+    sandTex.wrapS = THREE.RepeatWrapping;
+    sandTex.wrapT = THREE.RepeatWrapping;
+    sandTex.repeat.set(34, 34);
+
+    const sandGround = new THREE.Mesh(
+      new THREE.PlaneGeometry(240, 240),
+      new THREE.MeshStandardMaterial({ map: sandTex, roughness: 0.94, metalness: 0.0 })
+    );
+    sandGround.rotation.x = -Math.PI / 2;
+    sandGround.receiveShadow = true;
+    this.beachGroup.add(sandGround);
+
+    // Fitas azuis e brancas da quadra na areia (mesmas dimensões do Ginásio)
+    const tapeBlueMat = new THREE.MeshBasicMaterial({ color: 0x0284c7 });
+    const tapeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+    const createSandTape = (w, h, x, z, mat = tapeBlueMat) => {
+      const tape = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      tape.rotation.x = -Math.PI / 2;
+      tape.position.set(x, 0.008, z);
+      this.beachGroup.add(tape);
+    };
+    createSandTape(13.2, 0.11, 0, -11.0);
+    createSandTape(13.2, 0.11, 0, 11.0);
+    createSandTape(0.11, 22.0, -6.6, 0);
+    createSandTape(0.11, 22.0, 6.6, 0);
+    createSandTape(13.2, 0.06, 0, 0, tapeWhiteMat);
+
+    // Estacas/marcadores de canto na areia
+    const cornerMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 });
+    [[-6.6, -11.0], [6.6, -11.0], [-6.6, 11.0], [6.6, 11.0]].forEach(([cx, cz]) => {
+      const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.18, 8), cornerMat);
+      stake.position.set(cx, 0.09, cz);
+      this.beachGroup.add(stake);
+    });
+
+    // 3. Mar Azul-Turquesa e Ondas Animadas (lado -X)
+    const wetSand = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.8, 240),
+      new THREE.MeshStandardMaterial({ color: 0xb9935a, roughness: 0.38, metalness: 0.08 })
+    );
+    wetSand.rotation.x = -Math.PI / 2;
+    wetSand.position.set(-16.2, 0.004, 0);
+    wetSand.receiveShadow = true;
+    this.beachGroup.add(wetSand);
+
+    const oceanCanvas = document.createElement('canvas');
+    oceanCanvas.width = 512;
+    oceanCanvas.height = 512;
+    const oCtx = oceanCanvas.getContext('2d');
+    const oGrad = oCtx.createLinearGradient(0, 0, 512, 0);
+    oGrad.addColorStop(0.0, '#0369a1');
+    oGrad.addColorStop(0.55, '#0284c7');
+    oGrad.addColorStop(0.85, '#06b6d4');
+    oGrad.addColorStop(1.0, '#38bdf8');
+    oCtx.fillStyle = oGrad;
+    oCtx.fillRect(0, 0, 512, 512);
+    oCtx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    for (let wy = 0; wy < 512; wy += 24) {
+      for (let wx = 0; wx < 512; wx += 48) {
+        oCtx.fillRect((wx + (wy % 48)) % 512, wy, 26, 3);
+      }
+    }
+    this.oceanTex = new THREE.CanvasTexture(oceanCanvas);
+    this.oceanTex.wrapS = THREE.RepeatWrapping;
+    this.oceanTex.wrapT = THREE.RepeatWrapping;
+    this.oceanTex.repeat.set(3, 12);
+
+    const oceanMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(140, 240),
+      new THREE.MeshStandardMaterial({ map: this.oceanTex, roughness: 0.18, metalness: 0.25 })
+    );
+    oceanMesh.rotation.x = -Math.PI / 2;
+    oceanMesh.position.set(-87.0, 0.012, 0);
+    this.beachGroup.add(oceanMesh);
+
+    // Espuma na beira d'água + ondas deslizando até a areia
+    this.beachAnimatedWaves = [];
+    for (let w = 0; w < 3; w++) {
+      const foam = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.1 + w * 0.35, 230),
+        new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.72 })
+      );
+      foam.rotation.x = -Math.PI / 2;
+      foam.position.set(-18.0 - w * 2.8, 0.018 + w * 0.002, 0);
+      foam.userData = { baseX: foam.position.x, phase: w * 2.1 };
+      this.beachGroup.add(foam);
+      this.beachAnimatedWaves.push(foam);
+    }
+
+    // 4. Calçadão de Copacabana (Mosaico Português Preto e Branco, lado +X)
+    const cobaCanvas = document.createElement('canvas');
+    cobaCanvas.width = 256;
+    cobaCanvas.height = 256;
+    const cCtx = cobaCanvas.getContext('2d');
+    cCtx.fillStyle = '#f1f5f9';
+    cCtx.fillRect(0, 0, 256, 256);
+    cCtx.strokeStyle = '#0f172a';
+    cCtx.lineWidth = 22;
+    for (let row = 0; row < 256; row += 64) {
+      cCtx.beginPath();
+      for (let x = 0; x <= 256; x += 8) {
+        const y = row + 32 + Math.sin((x / 256) * Math.PI * 2) * 20;
+        if (x === 0) cCtx.moveTo(x, y);
+        else cCtx.lineTo(x, y);
+      }
+      cCtx.stroke();
+    }
+    const cobaTex = new THREE.CanvasTexture(cobaCanvas);
+    cobaTex.wrapS = THREE.RepeatWrapping;
+    cobaTex.wrapT = THREE.RepeatWrapping;
+    cobaTex.repeat.set(2, 26);
+
+    const boardwalk = new THREE.Mesh(
+      new THREE.BoxGeometry(9.0, 0.16, 140),
+      new THREE.MeshStandardMaterial({ map: cobaTex, roughness: 0.78 })
+    );
+    boardwalk.position.set(19.5, 0.08, 0);
+    boardwalk.receiveShadow = true;
+    this.beachGroup.add(boardwalk);
+
+    // Meio-fio entre areia e calçadão + postes da orla
+    const curb = new THREE.Mesh(
+      new THREE.BoxGeometry(0.35, 0.22, 140),
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7 })
+    );
+    curb.position.set(15.0, 0.11, 0);
+    this.beachGroup.add(curb);
+
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+    [-20, -6, 8, 22].forEach(lz => {
+      const lampPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 4.5, 8), poleMat);
+      lampPost.position.set(15.7, 2.25, lz);
+      lampPost.castShadow = true;
+      this.beachGroup.add(lampPost);
+
+      const lampHead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), lampMat);
+      lampHead.position.set(15.5, 4.55, lz);
+      this.beachGroup.add(lampHead);
+    });
+
+    // 5. Coqueiros Tropicais (fora da área jogável)
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78553a, roughness: 0.9 });
+    const frondMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.65, side: THREE.DoubleSide });
+    const coconutMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.8 });
+
+    const createPalmTree = (x, z, scale = 1, leanAngle = 0.14) => {
+      const palm = new THREE.Group();
+      palm.position.set(x, 0, z);
+
+      let curY = 0;
+      let curX = 0;
+      const segs = 6;
+      for (let s = 0; s < segs; s++) {
+        const segH = 0.95 * scale;
+        const rBot = (0.20 - s * 0.018) * scale;
+        const rTop = (0.18 - s * 0.018) * scale;
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, segH, 8), trunkMat);
+        seg.position.set(curX, curY + segH * 0.5, 0);
+        seg.rotation.z = -leanAngle * (s + 1) * 0.28;
+        seg.castShadow = true;
+        palm.add(seg);
+        curY += segH * 0.94;
+        curX += Math.sin(leanAngle * (s + 1) * 0.28) * segH * 0.55;
+      }
+
+      const crown = new THREE.Group();
+      crown.position.set(curX, curY, 0);
+
+      for (let c = 0; c < 3; c++) {
+        const coco = new THREE.Mesh(new THREE.SphereGeometry(0.16 * scale, 8, 8), coconutMat);
+        const ang = (c / 3) * Math.PI * 2;
+        coco.position.set(Math.cos(ang) * 0.18 * scale, -0.08 * scale, Math.sin(ang) * 0.18 * scale);
+        crown.add(coco);
+      }
+
+      for (let f = 0; f < 7; f++) {
+        const frondGroup = new THREE.Group();
+        frondGroup.rotation.y = (f / 7) * Math.PI * 2;
+        const frond = new THREE.Mesh(new THREE.ConeGeometry(0.42 * scale, 2.5 * scale, 5), frondMat);
+        frond.scale.set(1, 1, 0.12);
+        frond.rotation.z = -Math.PI / 2.7;
+        frond.position.set(1.05 * scale, 0.1 * scale, 0);
+        frond.castShadow = true;
+        frondGroup.add(frond);
+        crown.add(frondGroup);
+      }
+
+      palm.add(crown);
+      palm.rotation.y = (x + z) * 0.7;
+      this.beachGroup.add(palm);
+    };
+
+    [
+      [14.2, -16, 1.08, 0.16],
+      [14.2, -4, 0.96, 0.12],
+      [14.2, 8, 1.12, 0.15],
+      [14.2, 20, 1.0, 0.13],
+      [-12.5, -18, 1.05, 0.18],
+      [-12.5, 18, 1.0, 0.14]
+    ].forEach(([px, pz, sc, lean]) => createPalmTree(px, pz, sc, lean));
+
+    // 6. Guarda-sóis Coloridos e Cadeiras de Praia (sem pessoas/torcida)
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.7 });
+    const chairFabricMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 });
+
+    const createBeachUmbrella = (x, z, colorHex, rotY = 0) => {
+      const uGroup = new THREE.Group();
+      uGroup.position.set(x, 0, z);
+      uGroup.rotation.y = rotY;
+
+      const uCanvas = document.createElement('canvas');
+      uCanvas.width = 256;
+      uCanvas.height = 64;
+      const uCtx = uCanvas.getContext('2d');
+      for (let i = 0; i < 8; i++) {
+        uCtx.fillStyle = (i % 2 === 0) ? colorHex : '#ffffff';
+        uCtx.fillRect(i * 32, 0, 32, 64);
+      }
+
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.35, 8), woodMat);
+      pole.position.y = 1.17;
+      pole.castShadow = true;
+      uGroup.add(pole);
+
+      const canopy = new THREE.Mesh(
+        new THREE.ConeGeometry(1.45, 0.48, 8, 1, true),
+        new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(uCanvas), side: THREE.DoubleSide, roughness: 0.65 })
+      );
+      canopy.position.y = 2.28;
+      canopy.rotation.z = 0.08;
+      canopy.castShadow = true;
+      uGroup.add(canopy);
+
+      // Cadeira de praia reclinada vazia ao lado do guarda-sol
+      const chair = new THREE.Group();
+      chair.position.set(0.65, 0, 0.15);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.85), chairFabricMat);
+      seat.position.set(0, 0.28, 0);
+      chair.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.05), chairFabricMat);
+      back.position.set(0, 0.52, -0.45);
+      back.rotation.x = -0.35;
+      chair.add(back);
+      uGroup.add(chair);
+
+      this.beachGroup.add(uGroup);
+    };
+
+    createBeachUmbrella(-11.2, -10.5, '#ef4444', 0.4);
+    createBeachUmbrella(-11.4, 3.5, '#0284c7', 0.2);
+    createBeachUmbrella(-11.0, 14.5, '#eab308', -0.3);
+    createBeachUmbrella(10.8, -11.0, '#16a34a', -2.6);
+    createBeachUmbrella(11.0, 12.5, '#f97316', -2.9);
+
+    // 7. Pessoas Caminhando em Volta do Campo e no Calçadão
+    const walkerStyles = [
+      { skin: 0xf5d0b0, shirt: 0xffffff, shorts: 0x0284c7, hair: 0x1f1a17, hasCap: true, capColor: 0x0f172a },
+      { skin: 0xdfab7b, shirt: 0xfacc15, shorts: 0x1e3a8a, hair: 0x141110, hasCap: false },
+      { skin: 0xc68655, shirt: 0xf97316, shorts: 0x0f172a, hair: 0x2b1d14, hasCap: false },
+      { skin: 0x8d5534, shirt: 0x38bdf8, shorts: 0xf8fafc, hair: 0x0f172a, hasCap: true, capColor: 0xe11d48 },
+      { skin: 0xf6d3b3, shirt: 0x22c55e, shorts: 0x334155, hair: 0x6b4423, hasCap: false },
+      { skin: 0xbe7e4e, shirt: 0xf43f5e, shorts: 0x1e293b, hair: 0x17120e, hasCap: false }
+    ];
+
+    const createBeachWalker = (style, waypoints, startSegment, progress, speed) => {
+      const wGroup = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: style.skin, roughness: 0.72 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: style.shirt, roughness: 0.7 });
+      const shortsMat = new THREE.MeshStandardMaterial({ color: style.shorts, roughness: 0.75 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: style.hair, roughness: 0.9 });
+
+      // Tronco + cabeça
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.50, 10), shirtMat);
+      torso.scale.set(1.1, 1, 0.72);
+      torso.position.y = 1.15;
+      torso.castShadow = true;
+      wGroup.add(torso);
+
+      const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.14, 10), shortsMat);
+      pelvis.scale.set(1.08, 1, 0.72);
+      pelvis.position.y = 0.88;
+      wGroup.add(pelvis);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 12), skinMat);
+      head.position.y = 1.54;
+      head.castShadow = true;
+      wGroup.add(head);
+
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        style.hasCap ? new THREE.MeshStandardMaterial({ color: style.capColor }) : hairMat
+      );
+      hair.position.y = 1.56;
+      wGroup.add(hair);
+
+      if (style.hasCap) {
+        const visor = new THREE.Mesh(
+          new THREE.BoxGeometry(0.12, 0.02, 0.10),
+          new THREE.MeshStandardMaterial({ color: style.capColor })
+        );
+        visor.position.set(0, 1.57, 0.12);
+        wGroup.add(visor);
+      }
+
+      // Braços articulados
+      const armGeo = new THREE.CylinderGeometry(0.044, 0.036, 0.48, 8);
+      const leftArm = new THREE.Group();
+      leftArm.position.set(0.22, 1.36, 0);
+      const armMeshL = new THREE.Mesh(armGeo, skinMat);
+      armMeshL.position.y = -0.22;
+      armMeshL.castShadow = true;
+      leftArm.add(armMeshL);
+      wGroup.add(leftArm);
+
+      const rightArm = new THREE.Group();
+      rightArm.position.set(-0.22, 1.36, 0);
+      const armMeshR = new THREE.Mesh(armGeo, skinMat);
+      armMeshR.position.y = -0.22;
+      armMeshR.castShadow = true;
+      rightArm.add(armMeshR);
+      wGroup.add(rightArm);
+
+      // Pernas articuladas
+      const leftLeg = new THREE.Group();
+      leftLeg.position.set(0.10, 0.84, 0);
+      const legShortL = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.088, 0.24, 8), shortsMat);
+      legShortL.position.y = -0.10;
+      leftLeg.add(legShortL);
+      const legSkinL = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.044, 0.58, 8), skinMat);
+      legSkinL.position.y = -0.50;
+      legSkinL.castShadow = true;
+      leftLeg.add(legSkinL);
+      const footL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.17), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      footL.position.set(0, -0.82, 0.04);
+      leftLeg.add(footL);
+      wGroup.add(leftLeg);
+
+      const rightLeg = new THREE.Group();
+      rightLeg.position.set(-0.10, 0.84, 0);
+      const legShortR = legShortL.clone();
+      rightLeg.add(legShortR);
+      const legSkinR = legSkinL.clone();
+      rightLeg.add(legSkinR);
+      const footR = footL.clone();
+      rightLeg.add(footR);
+      wGroup.add(rightLeg);
+
+      const pA = waypoints[startSegment];
+      const pB = waypoints[(startSegment + 1) % waypoints.length];
+      wGroup.position.set(
+        pA.x + (pB.x - pA.x) * progress,
+        pA.y || 0,
+        pA.z + (pB.z - pA.z) * progress
+      );
+      wGroup.rotation.y = Math.atan2(pB.x - pA.x, pB.z - pA.z);
+
+      wGroup.userData = {
+        waypoints,
+        segIndex: startSegment,
+        progress,
+        speed,
+        walkCycle: Math.random() * Math.PI * 2,
+        leftLeg,
+        rightLeg,
+        leftArm,
+        rightArm
+      };
+
+      this.beachGroup.add(wGroup);
+      this.beachWalkers.push(wGroup);
+    };
+
+    // Circuito na areia ao redor do campo (fora das fitas da quadra e longe dos guarda-sóis)
+    const courtLoopCW = [
+      { x: -8.8, y: 0, z: -13.2 },
+      { x: 8.8, y: 0, z: -13.2 },
+      { x: 8.8, y: 0, z: 13.2 },
+      { x: -8.8, y: 0, z: 13.2 }
+    ];
+    const courtLoopCCW = [...courtLoopCW].reverse();
+
+    // Circuito no calçadão de Copacabana
+    const boardwalkLoop = [
+      { x: 17.4, y: 0.16, z: -32 },
+      { x: 17.4, y: 0.16, z: 32 },
+      { x: 20.8, y: 0.16, z: 32 },
+      { x: 20.8, y: 0.16, z: -32 }
+    ];
+
+    this.beachWalkers = [];
+    for (let i = 0; i < 8; i++) {
+      const useCW = (i % 2 === 0);
+      createBeachWalker(
+        walkerStyles[i % walkerStyles.length],
+        useCW ? courtLoopCW : courtLoopCCW,
+        i % 4,
+        (i * 0.37) % 1,
+        1.15 + (i % 3) * 0.18
+      );
+    }
+    for (let j = 0; j < 6; j++) {
+      createBeachWalker(
+        walkerStyles[(j + 2) % walkerStyles.length],
+        boardwalkLoop,
+        j % 4,
+        (j * 0.29) % 1,
+        1.25 + (j % 3) * 0.16
+      );
+    }
+  }
+
+  updateBeach(dt, time) {
+    if (this.oceanTex) {
+      this.oceanTex.offset.y = (time * 0.035) % 1;
+      this.oceanTex.offset.x = Math.sin(time * 0.4) * 0.04;
+    }
+    for (let i = 0; i < this.beachAnimatedWaves.length; i++) {
+      const wave = this.beachAnimatedWaves[i];
+      const cycle = Math.sin(time * 1.15 + wave.userData.phase);
+      wave.position.x = wave.userData.baseX + cycle * 0.85;
+      wave.material.opacity = 0.35 + (cycle + 1) * 0.24;
+    }
+
+    // Movimento contínuo das pessoas caminhando em volta do campo e no calçadão
+    for (let i = 0; i < this.beachWalkers.length; i++) {
+      const walker = this.beachWalkers[i];
+      const u = walker.userData;
+      const pts = u.waypoints;
+      const a = pts[u.segIndex];
+      const b = pts[(u.segIndex + 1) % pts.length];
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const segLen = Math.hypot(dx, dz) || 1;
+
+      u.progress += (u.speed * dt) / segLen;
+      while (u.progress >= 1) {
+        u.progress -= 1;
+        u.segIndex = (u.segIndex + 1) % pts.length;
+      }
+
+      const curA = pts[u.segIndex];
+      const curB = pts[(u.segIndex + 1) % pts.length];
+      const curDx = curB.x - curA.x;
+      const curDz = curB.z - curA.z;
+
+      walker.position.set(
+        curA.x + curDx * u.progress,
+        curA.y || 0,
+        curA.z + curDz * u.progress
+      );
+
+      // Rotação suave nas esquinas sem travamentos
+      const targetYaw = Math.atan2(curDx, curDz);
+      let angleDiff = targetYaw - walker.rotation.y;
+      while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+      while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+      walker.rotation.y += angleDiff * Math.min(1, dt * 8);
+
+      u.walkCycle += dt * (u.speed * 5.8);
+      const swing = Math.sin(u.walkCycle) * 0.45;
+      u.leftLeg.rotation.x = swing;
+      u.rightLeg.rotation.x = -swing;
+      u.leftArm.rotation.x = -swing * 0.7;
+      u.rightArm.rotation.x = swing * 0.7;
+    }
   }
 
   // --- MESA OFICIAL AMPLIADA E DESTACADA ---
@@ -1113,7 +1705,7 @@ class FutmesaGame {
     this.refereeArmPivot.add(armMesh);
     this.refereeGroup.add(this.refereeArmPivot);
 
-    this.scene.add(this.refereeGroup);
+    this.gymGroup.add(this.refereeGroup);
 
     this.refereeTargetAngleZ = 0;
     this.refereeCurrentAngleZ = 0;
@@ -1336,89 +1928,528 @@ class FutmesaGame {
     this.ballVel = new THREE.Vector3(0, 0, 0);
   }
 
-  createCharacter(shirtColor, isPlayer = false) {
+  // --- TEXTURAS PROCEDURAIS DOS JOGADORES (ESTILO GTA VI / EA FC) ---
+  createFaceTexture(skinHex, beardStyle = 'full', fadeStyle = 'short') {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+
+    // Base da pele
+    ctx.fillStyle = skinHex;
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Sombreamento sutil facial (maçãs do rosto e mandíbula)
+    const faceShade = ctx.createRadialGradient(256, 135, 25, 256, 135, 130);
+    faceShade.addColorStop(0, 'rgba(255,255,255,0.08)');
+    faceShade.addColorStop(1, 'rgba(0,0,0,0.14)');
+    ctx.fillStyle = faceShade;
+    ctx.fillRect(140, 60, 232, 190);
+
+    // Cabelo topo + degradê (fade) nas laterais e nuca
+    ctx.fillStyle = '#141110';
+    ctx.fillRect(0, 0, 512, 68);
+
+    // Degradê lateral e traseiro (fade)
+    const fadeGrad = ctx.createLinearGradient(0, 62, 0, 128);
+    fadeGrad.addColorStop(0, '#141110');
+    fadeGrad.addColorStop(0.55, 'rgba(20, 17, 16, 0.35)');
+    fadeGrad.addColorStop(1, 'rgba(20, 17, 16, 0)');
+    ctx.fillStyle = fadeGrad;
+    ctx.fillRect(0, 62, 185, 66);
+    ctx.fillRect(327, 62, 185, 66);
+
+    // Recorte frontal da testa (hairline reto natural)
+    ctx.fillStyle = skinHex;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(195, 58, 122, 34, 10) : ctx.fillRect(195, 58, 122, 34);
+    ctx.fill();
+
+    // Costeletas descendo para a barba
+    ctx.fillStyle = '#181412';
+    ctx.fillRect(182, 92, 12, 65);
+    ctx.fillRect(318, 92, 12, 65);
+
+    // Sobrancelhas marcadas
+    ctx.fillStyle = '#141110';
+    ctx.fillRect(216, 106, 28, 6);
+    ctx.fillRect(268, 106, 28, 6);
+
+    // Olhos expressivos
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.ellipse(230, 121, 10, 5.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(282, 121, 10, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#1e140e';
+    ctx.beginPath();
+    ctx.arc(230, 121, 4.5, 0, Math.PI * 2);
+    ctx.arc(282, 121, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(232, 119, 1.4, 0, Math.PI * 2);
+    ctx.arc(284, 119, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Barba e bigode
+    if (beardStyle === 'full') {
+      // Barba aparada + bigode desenhado (estilo foto do Lucas)
+      ctx.fillStyle = 'rgba(18, 14, 12, 0.88)';
+      ctx.beginPath();
+      ctx.moveTo(182, 148);
+      ctx.quadraticCurveTo(195, 226, 256, 232);
+      ctx.quadraticCurveTo(317, 226, 330, 148);
+      ctx.lineTo(316, 152);
+      ctx.quadraticCurveTo(298, 206, 256, 208);
+      ctx.quadraticCurveTo(214, 206, 196, 152);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bigode desenhado
+      ctx.fillStyle = '#141110';
+      ctx.beginPath();
+      ctx.moveTo(222, 162);
+      ctx.quadraticCurveTo(256, 150, 290, 162);
+      ctx.lineTo(286, 169);
+      ctx.quadraticCurveTo(256, 161, 226, 169);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cavanhaque / queixo preenchido
+      ctx.fillRect(236, 180, 40, 38);
+
+      // Leve sorriso / boca
+      ctx.fillStyle = '#8d4c43';
+      ctx.beginPath();
+      ctx.ellipse(256, 173, 14, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(246, 171, 20, 2.5);
+    } else {
+      // Barba leve rala (estilo foto do Player 2)
+      ctx.fillStyle = 'rgba(20, 16, 14, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(188, 156);
+      ctx.quadraticCurveTo(256, 236, 324, 156);
+      ctx.lineTo(314, 198);
+      ctx.quadraticCurveTo(256, 228, 198, 198);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#6b3a34';
+      ctx.beginPath();
+      ctx.ellipse(256, 172, 13, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  createTattooSkinTexture(skinHex, pattern = 'arm') {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = skinHex;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Tatuagem realista sombreada (preto/grafite translúcido sobre a pele)
+    ctx.strokeStyle = 'rgba(18, 22, 28, 0.72)';
+    ctx.fillStyle = 'rgba(18, 22, 28, 0.45)';
+
+    const startY = pattern === 'leg' ? 40 : 24;
+    const endY = pattern === 'leg' ? 226 : 210;
+
+    for (let y = startY; y < endY; y += 28) {
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(16, y);
+      ctx.bezierCurveTo(84, y - 18, 172, y + 18, 240, y);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(64 + ((y * 7) % 128), y + 8, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(40 + ((y * 3) % 140), y - 10);
+      ctx.lineTo(68 + ((y * 5) % 140), y + 16);
+      ctx.stroke();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  createTracksuitTextures() {
+    // Jaqueta preta com zíper, 3 listras brancas nos ombros e logo branco no peito esquerdo
+    const jacketC = document.createElement('canvas');
+    jacketC.width = 256;
+    jacketC.height = 256;
+    const jCtx = jacketC.getContext('2d');
+    jCtx.fillStyle = '#11141b';
+    jCtx.fillRect(0, 0, 256, 256);
+
+    // Zíper frontal central (u = 0.5 -> x = 128 com thetaStart = -Math.PI)
+    jCtx.fillStyle = '#272c38';
+    jCtx.fillRect(125, 0, 6, 256);
+    jCtx.fillStyle = '#94a3b8';
+    jCtx.fillRect(127, 0, 2, 256);
+
+    // 3 listras brancas nos ombros (direita x~64, esquerda x~192)
+    jCtx.fillStyle = '#f8fafc';
+    [54, 62, 70, 182, 190, 198].forEach(sx => jCtx.fillRect(sx, 0, 4, 34));
+
+    // Logo trevo esportivo branco no peito esquerdo (x ~ 165)
+    jCtx.fillStyle = '#f8fafc';
+    jCtx.beginPath();
+    jCtx.ellipse(164, 72, 5, 10, -0.4, 0, Math.PI * 2);
+    jCtx.ellipse(170, 70, 4.5, 11, 0, 0, Math.PI * 2);
+    jCtx.ellipse(176, 72, 5, 10, 0.4, 0, Math.PI * 2);
+    jCtx.fill();
+    jCtx.fillRect(160, 80, 20, 3);
+
+    // Textura 3 listras brancas para mangas e calça (u = 0.25 -> x = 32 -> +X)
+    const stripeC = document.createElement('canvas');
+    stripeC.width = 128;
+    stripeC.height = 128;
+    const sCtx = stripeC.getContext('2d');
+    sCtx.fillStyle = '#101218';
+    sCtx.fillRect(0, 0, 128, 128);
+    // 3 listras brancas verticais na lateral externa (+X)
+    sCtx.fillStyle = '#f8fafc';
+    [22, 30, 38].forEach(sx => sCtx.fillRect(sx, 0, 4, 128));
+
+    return {
+      jacketTex: new THREE.CanvasTexture(jacketC),
+      stripeTex: new THREE.CanvasTexture(stripeC)
+    };
+  }
+
+  createCharacter(profile) {
     const group = new THREE.Group();
+    const isLucas = (profile === 'lucas');
+
+    const skinHex = isLucas ? '#c68655' : '#8d5534';
+    const skinMat = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.68, metalness: 0.02 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: '#141110', roughness: 0.92 });
+
+    const tracksuit = isLucas ? null : this.createTracksuitTextures();
+    const shirtMat = isLucas
+      ? new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.85 })
+      : new THREE.MeshStandardMaterial({ map: tracksuit.jacketTex, roughness: 0.46, metalness: 0.08 });
+    const shortsOrPantsMat = isLucas
+      ? new THREE.MeshStandardMaterial({ color: 0x0d0f14, roughness: 0.82 })
+      : new THREE.MeshStandardMaterial({ map: tracksuit.stripeTex, roughness: 0.55 });
+
+    // 1. TRONCO ATLÉTICO (orientação frontal = +Z)
+    const torsoGroup = new THREE.Group();
+    torsoGroup.position.set(0, 0.92, 0);
 
     const torso = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.22, 0.65, 12),
-      new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.5 })
+      new THREE.CylinderGeometry(0.205, 0.17, 0.52, 16, 1, false, -Math.PI, Math.PI * 2),
+      shirtMat
     );
-    torso.position.y = 1.05;
+    torso.scale.set(1.14, 1, 0.74);
+    torso.position.y = 0.26;
     torso.castShadow = true;
-    group.add(torso);
+    torsoGroup.add(torso);
 
-    const shorts = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.23, 0.23, 0.3, 12),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 })
-    );
-    shorts.position.y = 0.68;
-    shorts.castShadow = true;
-    group.add(shorts);
+    // Gola: camiseta redonda (Lucas) vs gola alta de jaqueta (Player 2)
+    if (isLucas) {
+      const collar = new THREE.Mesh(
+        new THREE.TorusGeometry(0.082, 0.015, 8, 18),
+        shirtMat
+      );
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(0, 0.52, 0.01);
+      torsoGroup.add(collar);
+    } else {
+      const highCollar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.095, 0.105, 0.09, 14),
+        new THREE.MeshStandardMaterial({ color: 0x11141b, roughness: 0.45 })
+      );
+      highCollar.position.set(0, 0.54, 0.0);
+      highCollar.castShadow = true;
+      torsoGroup.add(highCollar);
+    }
 
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.18, 16, 16),
-      new THREE.MeshStandardMaterial({ color: 0xf6d3b3, roughness: 0.8 })
+    // Cintura / Quadril
+    const pelvis = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.172, 0.178, 0.14, 14),
+      new THREE.MeshStandardMaterial({ color: isLucas ? 0x0d0f14 : 0x101218, roughness: 0.8 })
     );
-    head.position.y = 1.55;
+    pelvis.scale.set(1.12, 1, 0.74);
+    pelvis.position.y = -0.02;
+    pelvis.castShadow = true;
+    torsoGroup.add(pelvis);
+
+    // Pescoço
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.068, 0.14, 12), skinMat);
+    neck.position.set(0, 0.56, 0.01);
+    neck.castShadow = true;
+    torsoGroup.add(neck);
+
+    // 2. CABEÇA COM TEXTURA FACIAL, BARBA E CABELO FADE
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.71, 0.015);
+
+    const faceTex = this.createFaceTexture(skinHex, isLucas ? 'full' : 'stubble');
+    const headMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.72 });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.132, 24, 20), headMat);
+    head.rotation.y = -Math.PI / 2; // Alinha centro da textura facial em +Z
+    head.scale.set(0.96, 1.08, 0.92);
     head.castShadow = true;
-    group.add(head);
+    headGroup.add(head);
 
-    const hair = new THREE.Mesh(
-      new THREE.SphereGeometry(0.19, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: 0x1f1917 })
-    );
-    hair.position.y = 1.58;
-    group.add(hair);
+    // Nariz 3D sutil e orelhas
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.042, 0.035), skinMat);
+    nose.position.set(0, -0.008, 0.125);
+    nose.rotation.x = -0.2;
+    headGroup.add(nose);
 
-    const legGeo = new THREE.CylinderGeometry(0.08, 0.07, 0.55, 8);
-    const legMat = new THREE.MeshStandardMaterial({ color: 0xf6d3b3 });
-    const cleatMat = new THREE.MeshStandardMaterial({ color: isPlayer ? 0x38bdf8 : 0xf43f5e });
+    const earGeo = new THREE.SphereGeometry(0.026, 8, 8);
+    const earL = new THREE.Mesh(earGeo, skinMat);
+    earL.scale.set(0.45, 1.1, 0.75);
+    earL.position.set(0.124, -0.005, -0.01);
+    headGroup.add(earL);
+    const earR = earL.clone();
+    earR.position.x = -0.124;
+    headGroup.add(earR);
 
-    const leftLegGroup = new THREE.Group();
-    leftLegGroup.position.set(-0.12, 0.55, 0);
-    const leftLeg = new THREE.Mesh(legGeo, legMat);
-    leftLeg.position.y = -0.25;
-    leftLeg.castShadow = true;
-    leftLegGroup.add(leftLeg);
-    const leftFoot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.2), cleatMat);
-    leftFoot.position.set(0, -0.5, 0.05);
-    leftFoot.castShadow = true;
-    leftLegGroup.add(leftFoot);
-    group.add(leftLegGroup);
+    // Volume do cabelo no topo (fade nas laterais já pintado na textura)
+    if (isLucas) {
+      const hairCap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.134, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.42),
+        hairMat
+      );
+      hairCap.scale.set(0.92, 1.06, 0.95);
+      hairCap.position.set(0, 0.012, -0.005);
+      headGroup.add(hairCap);
+    } else {
+      // High-top fade crespo (estilo Foto 2)
+      const highTop = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.088, 0.098, 0.11, 14),
+        hairMat
+      );
+      highTop.scale.set(0.95, 1, 1.05);
+      highTop.position.set(0, 0.145, -0.01);
+      highTop.castShadow = true;
+      headGroup.add(highTop);
+    }
 
-    const rightLegGroup = new THREE.Group();
-    rightLegGroup.position.set(0.12, 0.55, 0);
-    const rightLeg = new THREE.Mesh(legGeo, legMat);
-    rightLeg.position.y = -0.25;
-    rightLeg.castShadow = true;
-    rightLegGroup.add(rightLeg);
-    const rightFoot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.2), cleatMat);
-    rightFoot.position.set(0, -0.5, 0.05);
-    rightFoot.castShadow = true;
-    rightLegGroup.add(rightFoot);
-    group.add(rightLegGroup);
+    torsoGroup.add(headGroup);
+
+    // 3. BRAÇOS ARTICULADOS (Esquerdo = +X, Direito = -X quando frente = +Z)
+    const rightForearmMat = isLucas
+      ? new THREE.MeshStandardMaterial({ map: this.createTattooSkinTexture(skinHex, 'arm'), roughness: 0.68 })
+      : shortsOrPantsMat;
+
+    const buildArm = (isLeft) => {
+      const sign = isLeft ? 1 : -1;
+      const armGroup = new THREE.Group();
+      armGroup.position.set(sign * 0.255, 0.46, 0);
+
+      if (isLucas) {
+        // Manga curta preta
+        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.068, 0.18, 10), shirtMat);
+        sleeve.position.y = -0.08;
+        sleeve.castShadow = true;
+        armGroup.add(sleeve);
+
+        // Bíceps / Cotovelo exposto
+        const upperSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.052, 0.12, 10), skinMat);
+        upperSkin.position.y = -0.19;
+        upperSkin.castShadow = true;
+        armGroup.add(upperSkin);
+
+        // Antebraço (tatuado no direito!)
+        const forearmMat = isLeft ? skinMat : rightForearmMat;
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.038, 0.24, 12), forearmMat);
+        forearm.position.set(0, -0.35, 0.035);
+        forearm.rotation.x = -0.25;
+        forearm.castShadow = true;
+        armGroup.add(forearm);
+
+        // Relógio esportivo preto no pulso esquerdo (exatamente como na foto do Lucas)
+        if (isLeft) {
+          const strap = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.044, 0.044, 0.026, 12),
+            new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.4 })
+          );
+          strap.position.set(0, -0.43, 0.055);
+          strap.rotation.x = -0.25;
+          armGroup.add(strap);
+
+          const watchFace = new THREE.Mesh(
+            new THREE.BoxGeometry(0.028, 0.034, 0.032),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.2 })
+          );
+          watchFace.position.set(0.032, -0.43, 0.058);
+          armGroup.add(watchFace);
+        }
+      } else {
+        // Manga longa da jaqueta com 3 listras brancas externas
+        const upperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.058, 0.25, 12), shortsOrPantsMat);
+        upperSleeve.rotation.y = isLeft ? 0 : Math.PI;
+        upperSleeve.position.y = -0.11;
+        upperSleeve.castShadow = true;
+        armGroup.add(upperSleeve);
+
+        const lowerSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.044, 0.25, 12), shortsOrPantsMat);
+        lowerSleeve.rotation.y = isLeft ? 0 : Math.PI;
+        lowerSleeve.position.set(0, -0.34, 0.03);
+        lowerSleeve.rotation.x = -0.22;
+        lowerSleeve.castShadow = true;
+        armGroup.add(lowerSleeve);
+      }
+
+      // Mão
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), skinMat);
+      hand.scale.set(0.85, 1.15, 0.95);
+      hand.position.set(0, -0.48, 0.068);
+      hand.castShadow = true;
+      armGroup.add(hand);
+
+      armGroup.rotation.z = sign * 0.14;
+      armGroup.rotation.x = -0.15;
+      torsoGroup.add(armGroup);
+      return armGroup;
+    };
+
+    const leftArmGroup = buildArm(true);
+    const rightArmGroup = buildArm(false);
+    group.add(torsoGroup);
+
+    // 4. PERNAS ARTICULADAS (Esquerda = +X, Direita = -X)
+    const leftShinMat = isLucas
+      ? new THREE.MeshStandardMaterial({ map: this.createTattooSkinTexture(skinHex, 'leg'), roughness: 0.68 })
+      : shortsOrPantsMat;
+
+    const buildLeg = (isLeft) => {
+      const sign = isLeft ? 1 : -1;
+      const legGroup = new THREE.Group();
+      legGroup.position.set(sign * 0.112, 0.86, 0);
+
+      if (isLucas) {
+        // Perna do shorts preto solto na coxa
+        const shortLeg = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.098, 0.105, 0.25, 12),
+          shortsOrPantsMat
+        );
+        shortLeg.position.y = -0.11;
+        shortLeg.castShadow = true;
+        legGroup.add(shortLeg);
+
+        // Coxa inferior + joelho
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.068, 0.22, 12), skinMat);
+        thigh.position.y = -0.32;
+        thigh.castShadow = true;
+        legGroup.add(thigh);
+
+        // Canela/panturrilha (tatuada na perna esquerda, como na foto do Lucas!)
+        const shinMat = isLeft ? leftShinMat : skinMat;
+        const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.045, 0.39, 12), shinMat);
+        shin.position.y = -0.61;
+        shin.castShadow = true;
+        legGroup.add(shin);
+
+        // Pé descalço anatômico (sem tênis/chuteira!)
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.055, 0.21), skinMat);
+        foot.position.set(0, -0.832, 0.048);
+        foot.castShadow = true;
+        legGroup.add(foot);
+      } else {
+        // Calça de agasalho preta com 3 listras brancas externas (Foto 2)
+        const pantUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.096, 0.078, 0.43, 12), shortsOrPantsMat);
+        pantUpper.rotation.y = isLeft ? 0 : Math.PI;
+        pantUpper.position.y = -0.20;
+        pantUpper.castShadow = true;
+        legGroup.add(pantUpper);
+
+        const pantLower = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.056, 0.41, 12), shortsOrPantsMat);
+        pantLower.rotation.y = isLeft ? 0 : Math.PI;
+        pantLower.position.y = -0.60;
+        pantLower.castShadow = true;
+        legGroup.add(pantLower);
+
+        // Emblema branco pequeno na coxa esquerda
+        if (isLeft) {
+          const crest = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.04, 0.03),
+            new THREE.MeshBasicMaterial({ color: 0xf8fafc })
+          );
+          crest.position.set(0, -0.15, 0.092);
+          legGroup.add(crest);
+        }
+
+        // Tênis esportivo preto com solado branco e 3 listras azuis (Foto 2)
+        const shoeUpper = new THREE.Mesh(
+          new THREE.BoxGeometry(0.096, 0.062, 0.22),
+          new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 })
+        );
+        shoeUpper.position.set(0, -0.818, 0.05);
+        shoeUpper.castShadow = true;
+        legGroup.add(shoeUpper);
+
+        const shoeSole = new THREE.Mesh(
+          new THREE.BoxGeometry(0.10, 0.022, 0.228),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+        );
+        shoeSole.position.set(0, -0.849, 0.05);
+        legGroup.add(shoeSole);
+
+        // 3 listras azuis no tênis
+        const blueMat = new THREE.MeshBasicMaterial({ color: 0x2563eb });
+        [-0.03, 0, 0.03].forEach(sz => {
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.102, 0.034, 0.012), blueMat);
+          stripe.position.set(0, -0.818, 0.04 + sz);
+          stripe.rotation.x = 0.25;
+          legGroup.add(stripe);
+        });
+      }
+
+      group.add(legGroup);
+      return legGroup;
+    };
+
+    const leftLegGroup = buildLeg(true);
+    const rightLegGroup = buildLeg(false);
 
     group.userData = {
+      torsoGroup,
       torso,
-      head,
+      head: headGroup,
+      leftArmGroup,
+      rightArmGroup,
       leftLegGroup,
       rightLegGroup,
       walkCycle: 0,
-      kickTimer: 0
+      kickTimer: 0,
+      kickSide: 'right'
     };
 
     return group;
   }
 
   buildCharacters() {
-    this.playerMesh = this.createCharacter(0x0284c7, true);
+    this.playerMesh = this.createCharacter('lucas');
     this.playerPos = new THREE.Vector3(0, 0, CONFIG.tableLength / 2 + 0.85);
     this.playerMesh.position.copy(this.playerPos);
     this.scene.add(this.playerMesh);
 
-    this.cpuMesh = this.createCharacter(0xe11d48, false);
+    this.cpuMesh = this.createCharacter('player2');
     this.cpuPos = new THREE.Vector3(0, 0, -(CONFIG.tableLength / 2 + 0.85));
-    this.cpuMesh.rotation.y = Math.PI;
+    this.cpuMesh.rotation.y = 0; // Face (+Z) voltada para a rede/jogador
     this.cpuMesh.position.copy(this.cpuPos);
     this.scene.add(this.cpuMesh);
   }
@@ -1459,8 +2490,11 @@ class FutmesaGame {
     const startBtn = document.getElementById('start-btn');
     const startOverlay = document.getElementById('start-overlay');
     const diffOverlay = document.getElementById('difficulty-overlay');
+    const arenaOverlay = document.getElementById('arena-overlay');
     const btnAmador = document.getElementById('btn-diff-amador');
     const btnAvancado = document.getElementById('btn-diff-avancado');
+    const btnGym = document.getElementById('btn-arena-gym');
+    const btnBeach = document.getElementById('btn-arena-beach');
 
     startBtn.addEventListener('click', () => {
       sounds.init();
@@ -1468,14 +2502,22 @@ class FutmesaGame {
       diffOverlay.style.display = 'flex';
     });
 
-    const startWithDifficulty = (level) => {
+    const selectDifficulty = (level) => {
       this.setDifficulty(level);
       diffOverlay.style.display = 'none';
+      arenaOverlay.style.display = 'flex';
+    };
+
+    const startWithArena = (arenaType) => {
+      this.setArena(arenaType);
+      arenaOverlay.style.display = 'none';
       this.canvas.requestPointerLock();
     };
 
-    btnAmador.addEventListener('click', () => startWithDifficulty('amador'));
-    btnAvancado.addEventListener('click', () => startWithDifficulty('avancado'));
+    btnAmador.addEventListener('click', () => selectDifficulty('amador'));
+    btnAvancado.addEventListener('click', () => selectDifficulty('avancado'));
+    btnGym.addEventListener('click', () => startWithArena('gym'));
+    btnBeach.addEventListener('click', () => startWithArena('beach'));
 
     document.addEventListener('pointerlockchange', () => {
       this.isPointerLocked = (document.pointerLockElement === this.canvas);
@@ -1539,6 +2581,7 @@ class FutmesaGame {
 
     sounds.playKick();
     this.playerMesh.userData.kickTimer = 0.35;
+    this.playerMesh.userData.kickSide = 'right';
     this.updateHUD();
   }
 
@@ -1558,6 +2601,7 @@ class FutmesaGame {
     this.launchBallToTarget(this.ball.position, new THREE.Vector3(targetX, targetY, targetZ), flightTime);
     sounds.playKick();
     this.cpuMesh.userData.kickTimer = 0.35;
+    this.cpuMesh.userData.kickSide = 'right';
     this.updateHUD();
   }
 
@@ -1609,7 +2653,8 @@ class FutmesaGame {
     this.controlRing.scale.set(1, 1, 1);
 
     sounds.playControl();
-    this.playerMesh.userData.kickTimer = 0.25;
+    this.playerMesh.userData.kickTimer = 0.30;
+    this.playerMesh.userData.kickSide = 'left';
     this.updateHUD();
     return true;
   }
@@ -1651,6 +2696,7 @@ class FutmesaGame {
 
       sounds.playKick();
       this.playerMesh.userData.kickTimer = 0.35;
+      this.playerMesh.userData.kickSide = 'right';
       this.updateHUD();
     }
   }
@@ -1662,9 +2708,57 @@ class FutmesaGame {
     this.ballVel.set(vx, vy, vz);
   }
 
+  animateCharacterLimbs(charMesh, dt, isMoving) {
+    const data = charMesh.userData;
+    if (!data || !data.leftLegGroup) return;
+
+    const walkAngle = isMoving ? Math.sin(data.walkCycle) * 0.45 : 0;
+    data.leftLegGroup.rotation.x += (walkAngle - data.leftLegGroup.rotation.x) * Math.min(1, dt * 14);
+    data.rightLegGroup.rotation.x += (-walkAngle - data.rightLegGroup.rotation.x) * Math.min(1, dt * 14);
+
+    if (data.leftArmGroup && data.rightArmGroup) {
+      const armSwing = isMoving ? Math.sin(data.walkCycle) * 0.35 : 0;
+      data.leftArmGroup.rotation.x += (-0.18 - armSwing - data.leftArmGroup.rotation.x) * Math.min(1, dt * 12);
+      data.rightArmGroup.rotation.x += (-0.18 + armSwing - data.rightArmGroup.rotation.x) * Math.min(1, dt * 12);
+      data.leftArmGroup.rotation.z += (0.14 - data.leftArmGroup.rotation.z) * Math.min(1, dt * 12);
+      data.rightArmGroup.rotation.z += (-0.14 - data.rightArmGroup.rotation.z) * Math.min(1, dt * 12);
+    }
+
+    if (data.torsoGroup) {
+      data.torsoGroup.rotation.x += (0 - data.torsoGroup.rotation.x) * Math.min(1, dt * 12);
+    }
+
+    if (data.kickTimer > 0) {
+      data.kickTimer -= dt;
+      if (data.kickSide === 'left') {
+        // Pose inspirada na foto do Lucas controlando a bola com o pé esquerdo
+        data.leftLegGroup.rotation.x = -1.22;
+        if (data.rightArmGroup) {
+          data.rightArmGroup.rotation.z = -0.58;
+          data.rightArmGroup.rotation.x = -0.45;
+        }
+        if (data.leftArmGroup) {
+          data.leftArmGroup.rotation.x = -0.82;
+          data.leftArmGroup.rotation.z = 0.22;
+        }
+        if (data.torsoGroup) data.torsoGroup.rotation.x = -0.14;
+      } else {
+        // Chute com a perna direita
+        data.rightLegGroup.rotation.x = -1.25;
+        if (data.leftArmGroup) {
+          data.leftArmGroup.rotation.z = 0.52;
+          data.leftArmGroup.rotation.x = -0.45;
+        }
+        if (data.torsoGroup) data.torsoGroup.rotation.x = -0.12;
+      }
+    }
+  }
+
   updateCPU(dt) {
     if (this.isWaitingServe && this.server === 'cpu') {
       this.cpuMesh.position.copy(this.cpuPos);
+      this.cpuMesh.rotation.y = 0;
+      this.animateCharacterLimbs(this.cpuMesh, dt, false);
       return;
     }
 
@@ -1694,7 +2788,8 @@ class FutmesaGame {
     const moveDirZ = targetZ - this.cpuPos.z;
     const dist = Math.hypot(moveDirX, moveDirZ);
 
-    if (dist > 0.05) {
+    const isCpuMoving = dist > 0.05;
+    if (isCpuMoving) {
       const step = Math.min(dist, cpuSpeed * dt);
       this.cpuPos.x += (moveDirX / dist) * step;
       this.cpuPos.z += (moveDirZ / dist) * step;
@@ -1714,6 +2809,8 @@ class FutmesaGame {
     this.cpuPos.z = Math.max(cpuMaxZ, this.cpuPos.z);
     this.cpuPos.x = Math.max(-4.5, Math.min(4.5, this.cpuPos.x));
     this.cpuMesh.position.copy(this.cpuPos);
+    this.cpuMesh.rotation.y = Math.atan2(this.ball.position.x - this.cpuPos.x, Math.max(1.5, this.ball.position.z - this.cpuPos.z)) * 0.45;
+    this.animateCharacterLimbs(this.cpuMesh, dt, isCpuMoving);
 
     // --- LÓGICA DE REBATER A BOLA ---
     // CPU só age quando a bola está NO SEU LADO (z < 0) e o CPU tem a vez
@@ -1792,13 +2889,14 @@ class FutmesaGame {
 
     this.refereePointTo(winner);
 
+    const prefix = (this.arena === 'gym') ? 'Juiz confirmou: ' : '';
     if (winner === 'player') {
       this.scorePlayer++;
       sounds.playPointCheer();
-      this.showBanner('PONTO DE LUCAS! ⚽', `👉 Juiz confirmou: ${reason}`);
+      this.showBanner('PONTO DE LUCAS! ⚽', `👉 ${prefix}${reason}`);
     } else {
       this.scoreCpu++;
-      this.showBanner('PONTO DO PLAYER2!⚽ ', `👈 Juiz confirmou: ${reason}`);
+      this.showBanner('PONTO DO PLAYER2!⚽ ', `👈 ${prefix}${reason}`);
     }
 
     this.updateHUD();
@@ -1970,7 +3068,8 @@ class FutmesaGame {
     if (this.keys['ArrowLeft'] || this.keys['KeyA']) moveInput.sub(right);
     if (this.keys['ArrowRight'] || this.keys['KeyD']) moveInput.add(right);
 
-    if (moveInput.lengthSq() > 0) {
+    const isPlayerMoving = moveInput.lengthSq() > 0;
+    if (isPlayerMoving) {
       moveInput.normalize();
       this.playerPos.addScaledVector(moveInput, CONFIG.playerSpeed * dt);
       this.playerMesh.userData.walkCycle += dt * 11;
@@ -1991,15 +3090,7 @@ class FutmesaGame {
     this.playerMesh.position.copy(this.playerPos);
     this.playerMesh.rotation.y = this.mouseLook.yaw + Math.PI;
 
-    const pData = this.playerMesh.userData;
-    const walkAngle = Math.sin(pData.walkCycle) * 0.45;
-    pData.leftLegGroup.rotation.x = walkAngle;
-    pData.rightLegGroup.rotation.x = -walkAngle;
-
-    if (pData.kickTimer > 0) {
-      pData.kickTimer -= dt;
-      pData.rightLegGroup.rotation.x = -1.15;
-    }
+    this.animateCharacterLimbs(this.playerMesh, dt, isPlayerMoving);
 
     // Câmera 3ª pessoa suave com Zoom
     const cameraDist = this.cameraZoom;
@@ -2090,8 +3181,12 @@ class FutmesaGame {
 
     this.updatePlayer(dt);
     this.updateCPU(dt);
-    this.updateCrowd(dt, timeInSeconds);
-    this.updateReferee(dt);
+    if (this.arena === 'gym') {
+      this.updateCrowd(dt, timeInSeconds);
+      this.updateReferee(dt);
+    } else {
+      this.updateBeach(dt, timeInSeconds);
+    }
     this.updatePhysics(dt);
 
     this.renderer.render(this.scene, this.camera);

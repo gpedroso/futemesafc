@@ -454,6 +454,34 @@
       background: linear-gradient(135deg, #e11d48, #f43f5e);
       box-shadow: 0 4px 14px rgba(244, 63, 94, 0.4);
     }
+    .diff-card.gym {
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .diff-card.gym:hover {
+      border-color: #38bdf8;
+      box-shadow: 0 12px 32px rgba(56, 189, 248, 0.4);
+    }
+    .diff-card.gym .diff-title { color: #38bdf8; }
+    .diff-card.gym .diff-btn {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.4);
+    }
+    .diff-card.beach {
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+    .diff-card.beach:hover {
+      border-color: #fbbf24;
+      box-shadow: 0 12px 32px rgba(251, 191, 36, 0.4);
+    }
+    .diff-card.beach .diff-title { color: #fbbf24; }
+    .diff-card.beach .diff-btn {
+      background: linear-gradient(135deg, #d97706, #fbbf24);
+      color: #0f172a;
+      box-shadow: 0 4px 14px rgba(251, 191, 36, 0.4);
+    }
+    #arena-overlay {
+      display: none;
+    }
   </style>
   <!-- Three.js UMD via CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -469,7 +497,7 @@
       <div class="ea-broadcast-pill">
         <span class="ea-badge">EA</span>
         <span class="ea-live-text">AO VIVO</span>
-        <span class="ea-loc">RIO DE JANEIRO, BRASIL</span>
+        <span class="ea-loc" id="broadcast-loc">RIO DE JANEIRO, BRASIL</span>
       </div>
 
       <!-- Placar Central -->
@@ -525,9 +553,9 @@
       </div>
 
       <div class="controls-card" style="text-align: right;">
-        <h4>🏟️ Estádio FIFA Style</h4>
-        <div>Torcida densa idêntica às fotos do EA FC</div>
-        <div>Mesa 20% maior (4.32m x 2.28m)</div>
+        <h4 id="arena-card-title">🏟️ Estádio FIFA Style</h4>
+        <div id="arena-card-line1">Torcida densa idêntica às fotos do EA FC</div>
+        <div>Mesa Oficial Curvada (5.18m x 2.74m)</div>
         <div>Bola Mikasa FT-5 Goalmaster Oficial</div>
       </div>
     </div>
@@ -570,6 +598,32 @@
           Para quem quer um desafio profissional! O computador é veloz, coloca bolas venenosas nas pontas e quase nem erra as bolas.
         </div>
         <button class="diff-btn">JOGAR NO AVANÇADO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Tela de Seleção de Arena (Ginásio vs Praia) -->
+  <div class="overlay-screen" id="arena-overlay">
+    <h1>ESCOLHA A ARENA</h1>
+    <p>Selecione o cenário da partida:</p>
+
+    <div class="difficulty-cards-container">
+      <div class="diff-card gym" id="btn-arena-gym">
+        <div class="diff-icon">🏟️</div>
+        <div class="diff-title">GINÁSIO OLÍMPICO</div>
+        <div class="diff-desc">
+          Arena coberta profissional com refletores, quadra olímpica, arquibancadas 360° e torcida estilo EA FC.
+        </div>
+        <button class="diff-btn">JOGAR NO GINÁSIO</button>
+      </div>
+
+      <div class="diff-card beach" id="btn-arena-beach">
+        <div class="diff-icon">🏖️</div>
+        <div class="diff-title">PRAIA DE COPACABANA</div>
+        <div class="diff-desc">
+          Dia ensolarado no Rio! Areia dourada com fitas da quadra, mar com ondas animadas, coqueiros, guarda-sóis e calçadão de Copacabana.
+        </div>
+        <button class="diff-btn">JOGAR NA PRAIA</button>
       </div>
     </div>
   </div>
