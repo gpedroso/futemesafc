@@ -1,6 +1,6 @@
 # 🏆 FUTMESA OLÍMPICO 3D — DOCUMENTAÇÃO DO PROJETO
 > **Projeto do Lucas** · Desenvolvido com ❤️ usando HTML5 + Three.js
-> Última atualização: 20/11/2026
+> Última atualização: 05/12/2026
 
 ---
 
@@ -146,6 +146,7 @@ FutmesaGame           → Classe principal do jogo
   buildOlympicGym()   → Chão de madeira, tapete, paredes, quadros (`gymGroup`)
   buildFC26Grandstands() → Arquibancadas 360° com torcedores estilo EA FC (`gymGroup`)
   buildBeachArena()   → Praia de Copacabana: areia, fitas, mar com ondas, calçadão, coqueiros, guarda-sóis e pedestres caminhando (`beachGroup`)
+  buildBeachKiosk()   → Quiosque de praia no fundo da arena: telhado de piaçava com franja, pilares, balcão, poltronas laranja, vasos e placa "31"
   updateBeach()       → Animação das ondas e caminhada suave dos pedestres na praia
   setArena()          → Alterna visibilidade, céu, neblina e iluminação entre Ginásio e Praia
   buildUltraVisibleTable() → Mesa curvada oficial + rede + postes dourados
@@ -154,6 +155,7 @@ FutmesaGame           → Classe principal do jogo
   buildCharacters()   → Lucas (camiseta/shorts pretos, descalço, tatuagens, relógio) e Player 2 (agasalho preto 3 listras)
   animateCharacterLimbs() → Animações articuladas de corrida, controle [Z] e chute [X]
   setupEvents()       → Teclado, mouse, scroll, pointer lock, botões
+  setupMobileControls() → Joystick virtual, botões touch (Saque/Ajeitar/Chutar), arrastar câmera e zoom por pinça
   updatePhysics(dt)   → Física da bola, colisões mesa/rede/chão, scoring
   updatePlayer(dt)    → Movimento, câmera 3ª pessoa, zoom
   updateCPU(dt)       → IA (amador/avançado)
@@ -207,6 +209,8 @@ O personagem não consegue entrar dentro ou atravessar a mesa.
 | 8.0 | Nov 2026 | Mesa +20% novamente (4,32m→5,18m / 2,28m→2,74m); alcance do [Z] e [X] reduzido para 1.4m/1.6m (só pega bola quando está perto E no lado certo); CPU corrigido para nunca espelhar o jogador e só agir quando a bola está no seu lado (z < 0) |
 | 9.0 | Dez 2026 | Novos personagens 3D fiéis às fotos: **Lucas** (pele bronzeada, degradê, barba/bigode, camiseta e shorts pretos, descalço, relógio esportivo no pulso esquerdo e tatuagens no antebraço direito e perna esquerda) e **Player 2** (agasalho preto estilo Adidas com 3 listras brancas, high-top fade e tênis preto/azul); animações articuladas de braços/pernas e pose de domínio no `[Z]` |
 | 10.0 | Dez 2026 | Nova arena **Praia de Copacabana** (selecionável após a dificuldade): dia ensolarado no Rio, areia dourada com fitas azuis da quadra, mar azul-turquesa com ondas animadas, calçadão português de Copacabana, coqueiros, guarda-sóis e pessoas caminhando suavemente ao redor da quadra e no calçadão (sem morros no fundo, sem placas de publicidade, sem torcida e sem juiz na praia; juiz NPC mantido apenas no Ginásio Olímpico) |
+| 10.1 | Dez 2026 | Adicionado **Quiosque de Praia (Quiosque 31)** no fundo do ambiente Praia (`buildBeachKiosk()`): telhado piramidal de piaçava com franja no beiral, pilares escuros, piso com grama e meio-fio branco, balcão com luz quente, poltronas com almofadas laranja, vasos tropicais e pórtico rústico com placa "31", boia e cardápio |
+| 10.2 | Dez 2026 | Adaptação completa para **celular (Mobile + PWA)**: modo horizontal obrigatório com aviso para girar em retrato, joystick virtual à esquerda, botões touch (`Saque`, `Ajeitar`, `Chutar`) à direita, giro de câmera por arraste na tela e zoom por pinça, HUD/menus responsivos e suporte a instalação como App (`manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`) |
 
 ---
 

@@ -138,6 +138,10 @@ class FutmesaGame {
     this.cameraZoom = 2.9;
     this.camCurrentPos = new THREE.Vector3(0, 2.1, 5.5);
     this.isPointerLocked = false;
+    this.isTouchDevice = ('ontouchstart' in window) ||
+      (navigator.maxTouchPoints > 0) ||
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    this.joystickInput = { x: 0, y: 0 };
 
     // Torcedores para animação EA FC
     this.crowdMembers = [];
@@ -1408,6 +1412,281 @@ class FutmesaGame {
         1.25 + (j % 3) * 0.16
       );
     }
+
+    // 8. Quiosque de Praia (Piaçava / Estilo Quiosque 31) no fundo da arena
+    this.buildBeachKiosk();
+  }
+
+  buildBeachKiosk() {
+    const kiosk = new THREE.Group();
+    kiosk.position.set(1.5, 0, -20.5);
+    kiosk.rotation.y = -0.10;
+
+    // 1. Piso de concreto, grama e meio-fio branco ao redor do quiosque
+    const padMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.12, 6.0), padMat);
+    pad.position.set(0, 0.06, 0);
+    pad.receiveShadow = true;
+    kiosk.add(pad);
+
+    const grassMat = new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.92 });
+    const grassStrip = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.10, 1.3), grassMat);
+    grassStrip.position.set(-0.4, 0.05, 3.55);
+    grassStrip.receiveShadow = true;
+    kiosk.add(grassStrip);
+
+    const whiteCurbMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 });
+    const frontCurb = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.16, 0.24), whiteCurbMat);
+    frontCurb.position.set(-0.4, 0.08, 4.25);
+    frontCurb.receiveShadow = true;
+    kiosk.add(frontCurb);
+
+    // 2. Pilares escuros de sustentação
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.85 });
+    const pillarPositions = [
+      [-3.2, -2.3], [0, -2.3], [3.2, -2.3],
+      [-3.2, 2.3], [3.2, 2.3],
+      [-3.2, 0], [3.2, 0]
+    ];
+    pillarPositions.forEach(([px, pz]) => {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.45, 0.28), pillarMat);
+      pillar.position.set(px, 1.28, pz);
+      pillar.castShadow = true;
+      pillar.receiveShadow = true;
+      kiosk.add(pillar);
+    });
+
+    // Vigas superiores da estrutura
+    const beamF = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.18, 0.22), pillarMat);
+    beamF.position.set(0, 2.46, 2.3);
+    kiosk.add(beamF);
+    const beamB = beamF.clone();
+    beamB.position.z = -2.3;
+    kiosk.add(beamB);
+
+    // 3. Textura procedural de Piaçava / Sapê para o telhado piramidal
+    const thatchCanvas = document.createElement('canvas');
+    thatchCanvas.width = 512;
+    thatchCanvas.height = 512;
+    const tCtx = thatchCanvas.getContext('2d');
+    tCtx.fillStyle = '#8b6542';
+    tCtx.fillRect(0, 0, 512, 512);
+
+    // Camadas horizontais de palha com sombras e fios verticais
+    for (let row = 0; row < 512; row += 16) {
+      tCtx.fillStyle = 'rgba(42, 26, 14, 0.35)';
+      tCtx.fillRect(0, row + 13, 512, 3);
+      for (let col = 0; col < 512; col += 3) {
+        const shade = ((col * 37 + row * 19) % 40) - 20;
+        const r = Math.min(255, Math.max(0, 152 + shade));
+        const g = Math.min(255, Math.max(0, 114 + Math.floor(shade * 0.8)));
+        const b = Math.min(255, Math.max(0, 72 + Math.floor(shade * 0.6)));
+        tCtx.fillStyle = `rgb(${r},${g},${b})`;
+        tCtx.fillRect(col, row, 2, 14);
+      }
+    }
+    const thatchTex = new THREE.CanvasTexture(thatchCanvas);
+    thatchTex.wrapS = THREE.RepeatWrapping;
+    thatchTex.wrapT = THREE.RepeatWrapping;
+    thatchTex.repeat.set(4, 3);
+
+    const roofMat = new THREE.MeshStandardMaterial({
+      map: thatchTex,
+      roughness: 0.95,
+      metalness: 0.0
+    });
+
+    // Telhado piramidal grande (4 águas)
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(5.65, 2.85, 4), roofMat);
+    roof.position.set(0, 3.92, 0);
+    roof.rotation.y = Math.PI / 4;
+    roof.scale.set(1.18, 1.0, 0.94);
+    roof.castShadow = true;
+    roof.receiveShadow = true;
+    kiosk.add(roof);
+
+    // Cumeeira no topo do telhado
+    const ridgeCap = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.28, 0.35, 8),
+      new THREE.MeshStandardMaterial({ color: 0x5c4028, roughness: 0.95 })
+    );
+    ridgeCap.position.set(0, 5.32, 0);
+    kiosk.add(ridgeCap);
+
+    // 4. Franja de Piaçava pendurada na borda do telhado (beiral)
+    const fringeCanvas = document.createElement('canvas');
+    fringeCanvas.width = 512;
+    fringeCanvas.height = 128;
+    const fCtx = fringeCanvas.getContext('2d');
+    fCtx.clearRect(0, 0, 512, 128);
+    for (let x = 0; x < 512; x += 3) {
+      const len = 76 + ((x * 29) % 48);
+      const tone = ((x * 13) % 36) - 18;
+      fCtx.fillStyle = `rgb(${168 + tone}, ${134 + tone}, ${88 + Math.floor(tone * 0.7)})`;
+      fCtx.fillRect(x, 0, 2, len);
+    }
+    const fringeTex = new THREE.CanvasTexture(fringeCanvas);
+    fringeTex.wrapS = THREE.RepeatWrapping;
+    fringeTex.repeat.set(3, 1);
+
+    const fringeMat = new THREE.MeshStandardMaterial({
+      map: fringeTex,
+      alphaTest: 0.35,
+      transparent: true,
+      side: THREE.DoubleSide,
+      roughness: 0.95
+    });
+
+    const eaveX = 4.68;
+    const eaveZ = 3.74;
+    const fringeY = 2.28;
+    [
+      { w: eaveX * 2, x: 0, z: eaveZ, ry: 0 },
+      { w: eaveX * 2, x: 0, z: -eaveZ, ry: Math.PI },
+      { w: eaveZ * 2, x: eaveX, z: 0, ry: Math.PI / 2 },
+      { w: eaveZ * 2, x: -eaveX, z: 0, ry: -Math.PI / 2 }
+    ].forEach(({ w, x, z, ry }) => {
+      const fringe = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.56), fringeMat);
+      fringe.position.set(x, fringeY, z);
+      fringe.rotation.y = ry;
+      kiosk.add(fringe);
+    });
+
+    // 5. Interior do Quiosque: Balcão, Sofás/Poltronas com almofadas laranja e Vasos
+    const woodBarMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.8 });
+    const barCounter = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.05, 0.75), woodBarMat);
+    barCounter.position.set(0, 0.62, -1.55);
+    barCounter.castShadow = true;
+    kiosk.add(barCounter);
+
+    // Luz quente interna sob o telhado
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    [-1.4, 1.4].forEach(bx => {
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 8), bulbMat);
+      lamp.position.set(bx, 2.38, -0.4);
+      kiosk.add(lamp);
+    });
+
+    // Poltronas / sofás de vime com almofadas laranja (como na foto)
+    const wickerMat = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.88 });
+    const cushionMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 });
+    const createLoungeSeat = (sx, sz, rotY, width = 1.55) => {
+      const seatGroup = new THREE.Group();
+      seatGroup.position.set(sx, 0.12, sz);
+      seatGroup.rotation.y = rotY;
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(width, 0.34, 0.78), wickerMat);
+      base.position.y = 0.17;
+      base.castShadow = true;
+      seatGroup.add(base);
+
+      const back = new THREE.Mesh(new THREE.BoxGeometry(width, 0.52, 0.14), wickerMat);
+      back.position.set(0, 0.54, -0.32);
+      seatGroup.add(back);
+
+      const cushion = new THREE.Mesh(new THREE.BoxGeometry(width - 0.10, 0.14, 0.64), cushionMat);
+      cushion.position.set(0, 0.40, 0.04);
+      seatGroup.add(cushion);
+
+      const backCushion = new THREE.Mesh(new THREE.BoxGeometry(width - 0.12, 0.36, 0.14), cushionMat);
+      backCushion.position.set(0, 0.54, -0.20);
+      seatGroup.add(backCushion);
+
+      kiosk.add(seatGroup);
+    };
+
+    createLoungeSeat(-1.65, 1.15, 0.25, 1.9);
+    createLoungeSeat(1.65, 1.15, -0.25, 1.5);
+    createLoungeSeat(0, 0.15, 0, 1.4);
+
+    // Mesinhas baixas de centro
+    const coffeeTable = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.38, 0.60), woodBarMat);
+    coffeeTable.position.set(-0.2, 0.31, 1.25);
+    kiosk.add(coffeeTable);
+
+    // Vasos brancos com plantas tropicais na frente dos pilares
+    const planterMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.75 });
+    const plantLeafMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.75 });
+    [[-2.85, 2.35], [0.45, 2.35], [2.85, 2.35]].forEach(([vx, vz]) => {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.44, 10), planterMat);
+      pot.position.set(vx, 0.34, vz);
+      pot.castShadow = true;
+      kiosk.add(pot);
+
+      const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), plantLeafMat);
+      bush.position.set(vx, 0.66, vz);
+      bush.castShadow = true;
+      kiosk.add(bush);
+    });
+
+    // 6. Estrutura de Madeira Rústica "31" e Cardápio à esquerda do quiosque
+    const signFrame = new THREE.Group();
+    signFrame.position.set(-5.35, 0, 1.75);
+    signFrame.rotation.y = 0.22;
+
+    const rusticWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+    [-0.65, 0.65].forEach(px => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.4, 8), rusticWoodMat);
+      post.position.set(px, 1.2, 0);
+      post.castShadow = true;
+      signFrame.add(post);
+    });
+
+    const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.55, 8), rusticWoodMat);
+    topBar.rotation.z = Math.PI / 2;
+    topBar.position.set(0, 2.25, 0);
+    signFrame.add(topBar);
+
+    const midBar = topBar.clone();
+    midBar.position.y = 1.45;
+    signFrame.add(midBar);
+
+    // Placa redonda "31"
+    const signCanvas = document.createElement('canvas');
+    signCanvas.width = 128;
+    signCanvas.height = 128;
+    const sCtx = signCanvas.getContext('2d');
+    sCtx.fillStyle = '#3e2412';
+    sCtx.beginPath();
+    sCtx.arc(64, 64, 62, 0, Math.PI * 2);
+    sCtx.fill();
+    sCtx.strokeStyle = '#d6d3d1';
+    sCtx.lineWidth = 4;
+    sCtx.stroke();
+    sCtx.fillStyle = '#ffffff';
+    sCtx.font = 'bold 58px Arial';
+    sCtx.textAlign = 'center';
+    sCtx.textBaseline = 'middle';
+    sCtx.fillText('31', 64, 66);
+
+    const signDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.32, 0.06, 18),
+      new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(signCanvas), roughness: 0.7 })
+    );
+    signDisc.rotation.x = Math.PI / 2;
+    signDisc.position.set(0, 1.86, 0);
+    signFrame.add(signDisc);
+
+    // Boia decorativa abaixo da placa
+    const lifebuoy = new THREE.Mesh(
+      new THREE.TorusGeometry(0.20, 0.06, 8, 16),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 })
+    );
+    lifebuoy.position.set(0, 0.95, 0.04);
+    signFrame.add(lifebuoy);
+
+    // Totem de cardápio ao lado
+    const menuPost = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.15, 8), rusticWoodMat);
+    menuPost.position.set(1.25, 0.58, 0.55);
+    signFrame.add(menuPost);
+
+    const menuBoard = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.40), rusticWoodMat);
+    menuBoard.position.set(1.25, 1.16, 0.55);
+    menuBoard.rotation.x = 0.35;
+    signFrame.add(menuBoard);
+
+    kiosk.add(signFrame);
+    this.beachGroup.add(kiosk);
   }
 
   updateBeach(dt, time) {
@@ -2511,7 +2790,15 @@ class FutmesaGame {
     const startWithArena = (arenaType) => {
       this.setArena(arenaType);
       arenaOverlay.style.display = 'none';
-      this.canvas.requestPointerLock();
+      if (this.isTouchDevice) {
+        const mobileControls = document.getElementById('mobile-controls');
+        if (mobileControls) mobileControls.classList.add('visible');
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } else if (this.canvas.requestPointerLock) {
+        this.canvas.requestPointerLock();
+      }
     };
 
     btnAmador.addEventListener('click', () => selectDifficulty('amador'));
@@ -2530,6 +2817,165 @@ class FutmesaGame {
       this.mouseLook.pitch -= e.movementY * sensitivity;
       this.mouseLook.pitch = Math.max(-0.35, Math.min(0.65, this.mouseLook.pitch));
     });
+
+    this.setupMobileControls();
+  }
+
+  setupMobileControls() {
+    const mobileControls = document.getElementById('mobile-controls');
+    const joystickZone = document.getElementById('joystick-zone');
+    const joystickKnob = document.getElementById('joystick-knob');
+    const btnServe = document.getElementById('btn-touch-serve');
+    const btnControl = document.getElementById('btn-touch-control');
+    const btnKick = document.getElementById('btn-touch-kick');
+
+    if (!joystickZone || !joystickKnob) return;
+
+    const maxRadius = 38;
+    let joystickTouchId = null;
+
+    const updateJoystickFromTouch = (touch) => {
+      const rect = joystickZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      let dx = touch.clientX - centerX;
+      let dy = touch.clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+      joystickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      this.joystickInput.x = dx / maxRadius;
+      this.joystickInput.y = -dy / maxRadius;
+    };
+
+    const resetJoystick = () => {
+      joystickTouchId = null;
+      joystickKnob.style.transform = 'translate(-50%, -50%)';
+      this.joystickInput.x = 0;
+      this.joystickInput.y = 0;
+    };
+
+    joystickZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (joystickTouchId !== null) return;
+      const touch = e.changedTouches[0];
+      joystickTouchId = touch.identifier;
+      updateJoystickFromTouch(touch);
+    }, { passive: false });
+
+    joystickZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joystickTouchId) {
+          updateJoystickFromTouch(e.changedTouches[i]);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    const onJoystickEnd = (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joystickTouchId) {
+          resetJoystick();
+          break;
+        }
+      }
+    };
+    joystickZone.addEventListener('touchend', onJoystickEnd);
+    joystickZone.addEventListener('touchcancel', onJoystickEnd);
+
+    const bindActionButton = (btn, handler) => {
+      if (!btn) return;
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        sounds.init();
+        btn.classList.add('active');
+        handler();
+      }, { passive: false });
+      const clearActive = () => btn.classList.remove('active');
+      btn.addEventListener('touchend', clearActive);
+      btn.addEventListener('touchcancel', clearActive);
+    };
+
+    bindActionButton(btnServe, () => this.handleServeAction());
+    bindActionButton(btnControl, () => {
+      this.controlBufferedTime = 0.75;
+      this.tryExecuteControl();
+    });
+    bindActionButton(btnKick, () => this.handlePlayerAction('kick'));
+
+    // Arrastar na área livre do canvas para girar câmera + pinça para zoom
+    let camTouchId = null;
+    let lastCamX = 0;
+    let lastCamY = 0;
+    let pinchStartDist = 0;
+    let pinchStartZoom = this.cameraZoom;
+
+    this.canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (!this.isTouchDevice) {
+        this.isTouchDevice = true;
+        const arenaOverlay = document.getElementById('arena-overlay');
+        if (mobileControls && (!arenaOverlay || arenaOverlay.style.display === 'none')) {
+          mobileControls.classList.add('visible');
+        }
+      }
+      if (e.touches.length === 2) {
+        camTouchId = null;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        pinchStartDist = Math.hypot(dx, dy);
+        pinchStartZoom = this.cameraZoom;
+      } else if (e.changedTouches.length > 0 && camTouchId === null) {
+        const touch = e.changedTouches[0];
+        camTouchId = touch.identifier;
+        lastCamX = touch.clientX;
+        lastCamY = touch.clientY;
+      }
+    }, { passive: false });
+
+    this.canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        const delta = (pinchStartDist - dist) * 0.008;
+        this.cameraZoom = Math.max(1.2, Math.min(4.8, pinchStartZoom + delta));
+        return;
+      }
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === camTouchId) {
+          const dx = t.clientX - lastCamX;
+          const dy = t.clientY - lastCamY;
+          lastCamX = t.clientX;
+          lastCamY = t.clientY;
+          const sensitivity = 0.0055;
+          this.mouseLook.yaw -= dx * sensitivity;
+          this.mouseLook.pitch -= dy * sensitivity;
+          this.mouseLook.pitch = Math.max(-0.35, Math.min(0.65, this.mouseLook.pitch));
+          break;
+        }
+      }
+    }, { passive: false });
+
+    const onCamTouchEnd = (e) => {
+      if (e.touches.length < 2) pinchStartDist = 0;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === camTouchId) {
+          camTouchId = null;
+          break;
+        }
+      }
+    };
+    this.canvas.addEventListener('touchend', onCamTouchEnd);
+    this.canvas.addEventListener('touchcancel', onCamTouchEnd);
   }
 
   resetRound(serverSide = 'player') {
@@ -3068,11 +3514,17 @@ class FutmesaGame {
     if (this.keys['ArrowLeft'] || this.keys['KeyA']) moveInput.sub(right);
     if (this.keys['ArrowRight'] || this.keys['KeyD']) moveInput.add(right);
 
-    const isPlayerMoving = moveInput.lengthSq() > 0;
+    if (Math.abs(this.joystickInput.x) > 0.05 || Math.abs(this.joystickInput.y) > 0.05) {
+      moveInput.addScaledVector(right, this.joystickInput.x);
+      moveInput.addScaledVector(forward, this.joystickInput.y);
+    }
+
+    const moveMag = Math.min(1, moveInput.length());
+    const isPlayerMoving = moveMag > 0.01;
     if (isPlayerMoving) {
       moveInput.normalize();
-      this.playerPos.addScaledVector(moveInput, CONFIG.playerSpeed * dt);
-      this.playerMesh.userData.walkCycle += dt * 11;
+      this.playerPos.addScaledVector(moveInput, CONFIG.playerSpeed * moveMag * dt);
+      this.playerMesh.userData.walkCycle += dt * (11 * moveMag);
     }
 
     const tableLimitZ = CONFIG.tableLength / 2 + 0.4;
