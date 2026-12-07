@@ -100,6 +100,12 @@
       text-transform: uppercase;
     }
 
+    .top-right-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
     .ea-live-corner {
       background: rgba(10, 15, 26, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.18);
@@ -113,6 +119,29 @@
       align-items: center;
       gap: 6px;
       box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+    }
+    .pause-btn {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 8px;
+      padding: 6px 12px;
+      color: #fff;
+      font-weight: 900;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: none;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .pause-btn:hover {
+      background: rgba(30, 41, 59, 0.98);
+      border-color: #38bdf8;
+      transform: scale(1.06);
+    }
+    .pause-btn:active {
+      transform: scale(0.94);
     }
     .ea-live-corner span {
       color: #ef4444;
@@ -490,8 +519,33 @@
       color: #0f172a;
       box-shadow: 0 4px 14px rgba(251, 191, 36, 0.4);
     }
-    #arena-overlay {
+    #arena-overlay,
+    #pause-overlay {
       display: none;
+    }
+    .pause-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: min(300px, 86vw);
+      margin-top: 8px;
+    }
+    .pause-menu-btn {
+      background: rgba(30, 41, 59, 0.92);
+      color: #e2e8f0;
+      border: 2px solid rgba(148, 163, 184, 0.45);
+      font-size: 16px;
+      font-weight: 800;
+      padding: 13px 28px;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s, background 0.2s;
+    }
+    .pause-menu-btn:hover {
+      transform: scale(1.04);
+      border-color: #f43f5e;
+      color: #fff;
+      background: rgba(225, 29, 72, 0.28);
     }
 
     /* Aviso de Orientação Horizontal (Mobile Portrait) */
@@ -678,6 +732,10 @@
         padding: 4px 8px;
         font-size: 10px;
       }
+      .pause-btn {
+        padding: 5px 10px;
+        font-size: 13px;
+      }
       .scoreboard {
         padding: 4px 14px;
         gap: 12px;
@@ -808,8 +866,11 @@
         </div>
       </div>
 
-      <div class="ea-live-corner">
-        <span>●</span> LIVE
+      <div class="top-right-controls">
+        <div class="ea-live-corner">
+          <span>●</span> LIVE
+        </div>
+        <button id="pause-btn" class="pause-btn" type="button" aria-label="Pausar jogo" title="Pausar (P)">⏸</button>
       </div>
     </div>
 
@@ -876,6 +937,16 @@
         <span class="btn-emoji">🎯</span>
         <span>Chutar</span>
       </button>
+    </div>
+  </div>
+
+  <!-- 4. Tela de Pause -->
+  <div class="overlay-screen" id="pause-overlay">
+    <h1>JOGO PAUSADO</h1>
+    <p>Escolha uma opção para continuar:</p>
+    <div class="pause-actions">
+      <button class="start-btn" id="btn-pause-resume" type="button">CONTINUAR</button>
+      <button class="pause-menu-btn" id="btn-pause-menu" type="button">VOLTAR AO MENU</button>
     </div>
   </div>
 

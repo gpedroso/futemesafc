@@ -121,6 +121,7 @@ class FutmesaGame {
     this.scorePlayer = 0;
     this.scoreCpu = 0;
     this.roundOver = false;
+    this.isPaused = false;
     this.server = 'player';
     this.isWaitingServe = true;
     this.difficulty = 'amador';
@@ -2741,6 +2742,21 @@ class FutmesaGame {
     });
 
     window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyP') {
+        const startOverlay = document.getElementById('start-overlay');
+        const diffOverlay = document.getElementById('difficulty-overlay');
+        const arenaOverlay = document.getElementById('arena-overlay');
+        const inMenu = (startOverlay && startOverlay.style.display !== 'none') ||
+          (diffOverlay && diffOverlay.style.display === 'flex') ||
+          (arenaOverlay && arenaOverlay.style.display === 'flex');
+        if (!inMenu) {
+          if (this.isPaused) this.resumeGame();
+          else this.pauseGame();
+        }
+        return;
+      }
+
+      if (this.isPaused) return;
       this.keys[e.code] = true;
 
       if (e.code === 'KeyF') {
@@ -2805,6 +2821,28 @@ class FutmesaGame {
     btnAvancado.addEventListener('click', () => selectDifficulty('avancado'));
     btnGym.addEventListener('click', () => startWithArena('gym'));
     btnBeach.addEventListener('click', () => startWithArena('beach'));
+
+    const pauseBtn = document.getElementById('pause-btn');
+    const btnPauseResume = document.getElementById('btn-pause-resume');
+    const btnPauseMenu = document.getElementById('btn-pause-menu');
+
+    if (pauseBtn) {
+      pauseBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.pauseGame();
+      }, { passive: false });
+      pauseBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.pauseGame();
+      });
+    }
+    if (btnPauseResume) {
+      btnPauseResume.addEventListener('click', () => this.resumeGame());
+    }
+    if (btnPauseMenu) {
+      btnPauseMenu.addEventListener('click', () => this.returnToMenu());
+    }
 
     document.addEventListener('pointerlockchange', () => {
       this.isPointerLocked = (document.pointerLockElement === this.canvas);
@@ -3631,17 +3669,67 @@ class FutmesaGame {
     this.lastTime = timestamp;
     const timeInSeconds = timestamp / 1000;
 
-    this.updatePlayer(dt);
-    this.updateCPU(dt);
-    if (this.arena === 'gym') {
-      this.updateCrowd(dt, timeInSeconds);
-      this.updateReferee(dt);
-    } else {
-      this.updateBeach(dt, timeInSeconds);
+    if (!this.isPaused) {
+      this.updatePlayer(dt);
+      this.updateCPU(dt);
+      if (this.arena === 'gym') {
+        this.updateCrowd(dt, timeInSeconds);
+        this.updateReferee(dt);
+      } else {
+        this.updateBeach(dt, timeInSeconds);
+      }
+      this.updatePhysics(dt);
     }
-    this.updatePhysics(dt);
 
     this.renderer.render(this.scene, this.camera);
+  }
+
+  pauseGame() {
+    if (this.isPaused) return;
+    this.isPaused = true;
+    this.keys = {};
+    this.joystickInput.x = 0;
+    this.joystickInput.y = 0;
+    const knob = document.getElementById('joystick-knob');
+    if (knob) knob.style.transform = 'translate(-50%, -50%)';
+    if (document.pointerLockElement === this.canvas && document.exitPointerLock) {
+      document.exitPointerLock();
+    }
+    const mobileControls = document.getElementById('mobile-controls');
+    if (mobileControls) mobileControls.classList.remove('visible');
+    const pauseOverlay = document.getElementById('pause-overlay');
+    if (pauseOverlay) pauseOverlay.style.display = 'flex';
+  }
+
+  resumeGame() {
+    if (!this.isPaused) return;
+    this.isPaused = false;
+    const pauseOverlay = document.getElementById('pause-overlay');
+    if (pauseOverlay) pauseOverlay.style.display = 'none';
+    if (this.isTouchDevice) {
+      const mobileControls = document.getElementById('mobile-controls');
+      if (mobileControls) mobileControls.classList.add('visible');
+    } else if (this.canvas.requestPointerLock) {
+      this.canvas.requestPointerLock();
+    }
+  }
+
+  returnToMenu() {
+    this.isPaused = false;
+    this.keys = {};
+    this.joystickInput.x = 0;
+    this.joystickInput.y = 0;
+    const pauseOverlay = document.getElementById('pause-overlay');
+    if (pauseOverlay) pauseOverlay.style.display = 'none';
+    const mobileControls = document.getElementById('mobile-controls');
+    if (mobileControls) mobileControls.classList.remove('visible');
+    const diffOverlay = document.getElementById('difficulty-overlay');
+    if (diffOverlay) diffOverlay.style.display = 'none';
+    const arenaOverlay = document.getElementById('arena-overlay');
+    if (arenaOverlay) arenaOverlay.style.display = 'none';
+    const startOverlay = document.getElementById('start-overlay');
+    if (startOverlay) startOverlay.style.display = 'flex';
+    this.resetMatch();
   }
 }
 

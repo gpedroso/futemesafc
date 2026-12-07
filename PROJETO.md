@@ -1,6 +1,6 @@
 # 🏆 FUTMESA OLÍMPICO 3D — DOCUMENTAÇÃO DO PROJETO
 > **Projeto do Lucas** · Desenvolvido com ❤️ usando HTML5 + Three.js
-> Última atualização: 05/12/2026
+> Última atualização: 07/12/2026
 
 ---
 
@@ -163,6 +163,9 @@ FutmesaGame           → Classe principal do jogo
   tryExecuteControl() → Lógica do [Z] com buffer de 750ms e alcance de 3,4m
   launchBallToTarget()→ Projétil parabólico com física
   scorePoint()        → Pontua, chama árbitro, mostra banner
+  pauseGame()         → Pausa física/IA, libera pointer lock e exibe menu de pausa
+  resumeGame()        → Retoma a partida e restaura controles (PC ou touch)
+  returnToMenu()      → Zera a partida e retorna à tela inicial
   animate()           → Loop principal requestAnimationFrame
 ```
 
@@ -211,6 +214,7 @@ O personagem não consegue entrar dentro ou atravessar a mesa.
 | 10.0 | Dez 2026 | Nova arena **Praia de Copacabana** (selecionável após a dificuldade): dia ensolarado no Rio, areia dourada com fitas azuis da quadra, mar azul-turquesa com ondas animadas, calçadão português de Copacabana, coqueiros, guarda-sóis e pessoas caminhando suavemente ao redor da quadra e no calçadão (sem morros no fundo, sem placas de publicidade, sem torcida e sem juiz na praia; juiz NPC mantido apenas no Ginásio Olímpico) |
 | 10.1 | Dez 2026 | Adicionado **Quiosque de Praia (Quiosque 31)** no fundo do ambiente Praia (`buildBeachKiosk()`): telhado piramidal de piaçava com franja no beiral, pilares escuros, piso com grama e meio-fio branco, balcão com luz quente, poltronas com almofadas laranja, vasos tropicais e pórtico rústico com placa "31", boia e cardápio |
 | 10.2 | Dez 2026 | Adaptação completa para **celular (Mobile + PWA)**: modo horizontal obrigatório com aviso para girar em retrato, joystick virtual à esquerda, botões touch (`Saque`, `Ajeitar`, `Chutar`) à direita, giro de câmera por arraste na tela e zoom por pinça, HUD/menus responsivos e suporte a instalação como App (`manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`) |
+| 10.3 | Dez 2026 | Adicionado **botão de Pause (`⏸`)** no canto superior direito (ou tecla `P`), abrindo menu com opções **Continuar** (`resumeGame()`) e **Voltar ao Menu** (`returnToMenu()`), compatível com desktop e celular |
 
 ---
 
