@@ -126,6 +126,20 @@ class FutmesaGame {
     this.isWaitingServe = true;
     this.difficulty = 'amador';
 
+    // Estado Multiplayer Online
+    this.isOnline = false;
+    this.onlineRole = null; // 'host' | 'guest'
+    this.onlineHostName = 'Lucas';
+    this.onlineGuestName = 'Player 2';
+    this.multiplayer = new MultiplayerManager(this);
+    this.netSyncAccum = 0;
+    this.remoteTargetPos = new THREE.Vector3(0, 0, -(CONFIG.tableLength / 2 + 0.85));
+    this.remoteTargetYaw = 0;
+    this.remoteIsMoving = false;
+    this.remoteBallTargetPos = new THREE.Vector3(0, 1.1, 0);
+    this.remoteBallTargetVel = new THREE.Vector3(0, 0, 0);
+    this.hasRemoteBallSnapshot = false;
+
     this.controlBufferedTime = 0;
 
     // Rastreamento
@@ -2822,6 +2836,108 @@ class FutmesaGame {
     btnGym.addEventListener('click', () => startWithArena('gym'));
     btnBeach.addEventListener('click', () => startWithArena('beach'));
 
+    // Eventos Multiplayer Online
+    const btnOpenMp = document.getElementById('btn-open-multiplayer');
+    const mpOverlay = document.getElementById('multiplayer-overlay');
+    const lobbyOverlay = document.getElementById('lobby-overlay');
+    const btnMpBack = document.getElementById('btn-mp-back');
+    const chipPublic = document.getElementById('chip-vis-public');
+    const chipPrivate = document.getElementById('chip-vis-private');
+    const chipGym = document.getElementById('chip-arena-gym');
+    const chipBeach = document.getElementById('chip-arena-beach');
+    const btnCreateRoom = document.getElementById('btn-create-room');
+    const btnJoinCode = document.getElementById('btn-join-code');
+    const inputJoinCode = document.getElementById('mp-join-code');
+    const btnRefreshRooms = document.getElementById('btn-refresh-rooms');
+    const btnCopyCode = document.getElementById('btn-copy-code');
+    const btnLobbyReady = document.getElementById('btn-lobby-ready');
+    const btnLobbyStart = document.getElementById('btn-lobby-start');
+    const btnLobbyLeave = document.getElementById('btn-lobby-leave');
+
+    let selectedPublic = true;
+    let selectedMpArena = 'gym';
+
+    if (btnOpenMp) {
+      btnOpenMp.addEventListener('click', () => {
+        sounds.init();
+        startOverlay.style.display = 'none';
+        if (mpOverlay) mpOverlay.style.display = 'flex';
+        this.multiplayer.setStatus('');
+        this.multiplayer.connectDiscovery();
+      });
+    }
+    if (btnMpBack) {
+      btnMpBack.addEventListener('click', () => {
+        if (mpOverlay) mpOverlay.style.display = 'none';
+        startOverlay.style.display = 'flex';
+      });
+    }
+    if (chipPublic && chipPrivate) {
+      chipPublic.addEventListener('click', () => {
+        selectedPublic = true;
+        chipPublic.classList.add('selected');
+        chipPrivate.classList.remove('selected');
+      });
+      chipPrivate.addEventListener('click', () => {
+        selectedPublic = false;
+        chipPrivate.classList.add('selected');
+        chipPublic.classList.remove('selected');
+      });
+    }
+    if (chipGym && chipBeach) {
+      chipGym.addEventListener('click', () => {
+        selectedMpArena = 'gym';
+        chipGym.classList.add('selected');
+        chipBeach.classList.remove('selected');
+      });
+      chipBeach.addEventListener('click', () => {
+        selectedMpArena = 'beach';
+        chipBeach.classList.add('selected');
+        chipGym.classList.remove('selected');
+      });
+    }
+    if (btnCreateRoom) {
+      btnCreateRoom.addEventListener('click', () => {
+        this.multiplayer.createRoom(selectedPublic, selectedMpArena);
+      });
+    }
+    if (btnJoinCode && inputJoinCode) {
+      btnJoinCode.addEventListener('click', () => {
+        this.multiplayer.joinRoom(inputJoinCode.value);
+      });
+    }
+    if (btnRefreshRooms) {
+      btnRefreshRooms.addEventListener('click', () => {
+        this.multiplayer.connectDiscovery();
+        this.multiplayer.renderPublicRooms();
+      });
+    }
+    if (btnCopyCode) {
+      btnCopyCode.addEventListener('click', () => {
+        const code = this.multiplayer.roomCode;
+        if (code && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(() => {
+            btnCopyCode.innerText = '✅ Copiado!';
+            setTimeout(() => { btnCopyCode.innerText = '📋 Copiar'; }, 1500);
+          }).catch(() => {});
+        }
+      });
+    }
+    if (btnLobbyReady) {
+      btnLobbyReady.addEventListener('click', () => this.multiplayer.toggleReady());
+    }
+    if (btnLobbyStart) {
+      btnLobbyStart.addEventListener('click', () => this.multiplayer.hostStartMatch());
+    }
+    if (btnLobbyLeave) {
+      btnLobbyLeave.addEventListener('click', () => {
+        this.multiplayer.leaveRoom();
+        if (lobbyOverlay) lobbyOverlay.style.display = 'none';
+        if (mpOverlay) mpOverlay.style.display = 'flex';
+        this.multiplayer.connectDiscovery();
+      });
+    }
+
     const pauseBtn = document.getElementById('pause-btn');
     const btnPauseResume = document.getElementById('btn-pause-resume');
     const btnPauseMenu = document.getElementById('btn-pause-menu');
@@ -3038,15 +3154,29 @@ class FutmesaGame {
       this.cpuPos.set(0, 0, -(tableHalf + 0.85));
       this.ball.position.set(this.cpuPos.x, 1.1, this.cpuPos.z + 0.5);
       this.ballVel.set(0, 0, 0);
-      setTimeout(() => {
-        if (this.server === 'cpu' && !this.roundOver && this.isWaitingServe) {
-          this.cpuServe();
-        }
-      }, 1400);
+      if (!this.isOnline) {
+        setTimeout(() => {
+          if (this.server === 'cpu' && !this.roundOver && this.isWaitingServe && !this.isOnline) {
+            this.cpuServe();
+          }
+        }, 1400);
+      }
     }
   }
 
   handleServeAction() {
+    if (this.isOnline && this.onlineRole === 'guest') {
+      if (!this.roundOver && this.isWaitingServe && this.server === 'cpu') {
+        this.multiplayer.send({
+          type: 'action',
+          kind: 'serve',
+          aimYaw: this.mouseLook.yaw,
+          pos: { x: this.cpuPos.x, z: this.cpuPos.z }
+        });
+      }
+      return;
+    }
+
     if (this.roundOver || !this.isWaitingServe || this.server !== 'player') return;
 
     this.isWaitingServe = false;
@@ -3066,6 +3196,9 @@ class FutmesaGame {
     sounds.playKick();
     this.playerMesh.userData.kickTimer = 0.35;
     this.playerMesh.userData.kickSide = 'right';
+    if (this.isOnline) {
+      this.multiplayer.send({ type: 'event', kind: 'sound', sound: 'kick', who: 'player', kickSide: 'right' });
+    }
     this.updateHUD();
   }
 
@@ -3091,6 +3224,25 @@ class FutmesaGame {
 
   tryExecuteControl() {
     if (this.roundOver) return false;
+
+    if (this.isOnline && this.onlineRole === 'guest') {
+      if (this.isWaitingServe && this.server === 'cpu') {
+        this.handleServeAction();
+        return true;
+      }
+      const dist = this.cpuPos.distanceTo(new THREE.Vector3(this.ball.position.x, 0, this.ball.position.z));
+      if (this.ball.position.z < -0.05 && dist < 1.65 && this.ball.position.y < 2.8 && this.ball.position.y > 0.05) {
+        this.controlBufferedTime = 0;
+        this.multiplayer.send({
+          type: 'action',
+          kind: 'control',
+          aimYaw: this.mouseLook.yaw,
+          pos: { x: this.cpuPos.x, z: this.cpuPos.z }
+        });
+        return true;
+      }
+      return false;
+    }
 
     if (this.isWaitingServe && this.server === 'player') {
       this.handleServeAction();
@@ -3139,12 +3291,37 @@ class FutmesaGame {
     sounds.playControl();
     this.playerMesh.userData.kickTimer = 0.30;
     this.playerMesh.userData.kickSide = 'left';
+    if (this.isOnline) {
+      this.multiplayer.send({
+        type: 'event',
+        kind: 'control',
+        who: 'player',
+        ringPos: { x: this.ball.position.x, y: this.ball.position.y, z: this.ball.position.z }
+      });
+    }
     this.updateHUD();
     return true;
   }
 
   handlePlayerAction(type) {
     if (this.roundOver) return;
+
+    if (this.isOnline && this.onlineRole === 'guest') {
+      if (this.isWaitingServe && this.server === 'cpu') {
+        this.handleServeAction();
+        return;
+      }
+      const dist = this.cpuPos.distanceTo(new THREE.Vector3(this.ball.position.x, 0, this.ball.position.z));
+      if (this.ball.position.z < 0.0 && dist < 1.85 && this.ball.position.y < 2.8 && this.ball.position.y > 0.05) {
+        this.multiplayer.send({
+          type: 'action',
+          kind: type,
+          aimYaw: this.mouseLook.yaw,
+          pos: { x: this.cpuPos.x, z: this.cpuPos.z }
+        });
+      }
+      return;
+    }
 
     if (this.isWaitingServe && this.server === 'player') {
       this.handleServeAction();
@@ -3181,6 +3358,9 @@ class FutmesaGame {
       sounds.playKick();
       this.playerMesh.userData.kickTimer = 0.35;
       this.playerMesh.userData.kickSide = 'right';
+      if (this.isOnline) {
+        this.multiplayer.send({ type: 'event', kind: 'sound', sound: 'kick', who: 'player', kickSide: 'right' });
+      }
       this.updateHUD();
     }
   }
@@ -3369,32 +3549,47 @@ class FutmesaGame {
 
   scorePoint(winner, reason) {
     if (this.roundOver) return;
+    if (this.isOnline && this.onlineRole === 'guest') return;
     this.roundOver = true;
 
     this.refereePointTo(winner);
 
+    const p1Label = this.isOnline ? this.onlineHostName.toUpperCase() : 'LUCAS';
+    const p2Label = this.isOnline ? this.onlineGuestName.toUpperCase() : 'PLAYER2';
     const prefix = (this.arena === 'gym') ? 'Juiz confirmou: ' : '';
     if (winner === 'player') {
       this.scorePlayer++;
       sounds.playPointCheer();
-      this.showBanner('PONTO DE LUCAS! ⚽', `👉 ${prefix}${reason}`);
+      this.showBanner(`PONTO DE ${p1Label}! ⚽`, `👉 ${prefix}${reason}`);
     } else {
       this.scoreCpu++;
-      this.showBanner('PONTO DO PLAYER2!⚽ ', `👈 ${prefix}${reason}`);
+      if (this.isOnline) sounds.playPointCheer();
+      this.showBanner(`PONTO DE ${p2Label}! ⚽`, `👈 ${prefix}${reason}`);
+    }
+
+    if (this.isOnline && this.onlineRole === 'host') {
+      this.multiplayer.send({
+        type: 'event',
+        kind: 'point',
+        winner,
+        reason,
+        sp: this.scorePlayer,
+        sc: this.scoreCpu
+      });
     }
 
     this.updateHUD();
 
     if (this.scorePlayer >= CONFIG.winningPoints && (this.scorePlayer - this.scoreCpu) >= 2) {
       setTimeout(() => {
-        this.showBanner('🏆 LUCAS É O CAMPEÃO OLÍMPICO! 🥇', 'Parabéns pela vitória espetacular!');
+        this.showBanner(`🏆 ${p1Label} É O CAMPEÃO! 🥇`, 'Parabéns pela vitória espetacular!');
         setTimeout(() => this.resetMatch(), 4000);
       }, 1900);
       return;
     }
     if (this.scoreCpu >= CONFIG.winningPoints && (this.scoreCpu - this.scorePlayer) >= 2) {
       setTimeout(() => {
-        this.showBanner('FIM DE JOGO!', 'O PLAYER2 venceu. Tente novamente!');
+        this.showBanner(`🏆 ${p2Label} VENCEU!`, this.isOnline ? 'Grande partida online!' : 'O PLAYER2 venceu. Tente novamente!');
         setTimeout(() => this.resetMatch(), 4000);
       }, 1900);
       return;
@@ -3543,6 +3738,10 @@ class FutmesaGame {
   }
 
   updatePlayer(dt) {
+    const isGuest = this.isOnline && this.onlineRole === 'guest';
+    const activePos = isGuest ? this.cpuPos : this.playerPos;
+    const activeMesh = isGuest ? this.cpuMesh : this.playerMesh;
+
     const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.mouseLook.yaw);
     const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.mouseLook.yaw);
 
@@ -3561,26 +3760,36 @@ class FutmesaGame {
     const isPlayerMoving = moveMag > 0.01;
     if (isPlayerMoving) {
       moveInput.normalize();
-      this.playerPos.addScaledVector(moveInput, CONFIG.playerSpeed * moveMag * dt);
-      this.playerMesh.userData.walkCycle += dt * (11 * moveMag);
+      activePos.addScaledVector(moveInput, CONFIG.playerSpeed * moveMag * dt);
+      activeMesh.userData.walkCycle += dt * (11 * moveMag);
     }
 
     const tableLimitZ = CONFIG.tableLength / 2 + 0.4;
     const tableLimitX = CONFIG.tableWidth / 2 + 0.4;
 
-    if (Math.abs(this.playerPos.x) < tableLimitX) {
-      this.playerPos.z = Math.max(tableLimitZ, this.playerPos.z);
+    if (isGuest) {
+      if (Math.abs(activePos.x) < tableLimitX) {
+        activePos.z = Math.min(-tableLimitZ, activePos.z);
+      } else {
+        activePos.z = Math.min(-0.2, activePos.z);
+      }
+      activePos.z = Math.max(-8.0, activePos.z);
     } else {
-      this.playerPos.z = Math.max(0.2, this.playerPos.z);
+      if (Math.abs(activePos.x) < tableLimitX) {
+        activePos.z = Math.max(tableLimitZ, activePos.z);
+      } else {
+        activePos.z = Math.max(0.2, activePos.z);
+      }
+      activePos.z = Math.min(8.0, activePos.z);
     }
 
-    this.playerPos.z = Math.min(8.0, this.playerPos.z);
-    this.playerPos.x = Math.max(-5.0, Math.min(5.0, this.playerPos.x));
+    activePos.x = Math.max(-5.0, Math.min(5.0, activePos.x));
 
-    this.playerMesh.position.copy(this.playerPos);
-    this.playerMesh.rotation.y = this.mouseLook.yaw + Math.PI;
+    activeMesh.position.copy(activePos);
+    activeMesh.rotation.y = this.mouseLook.yaw + Math.PI;
+    this.localIsMoving = isPlayerMoving;
 
-    this.animateCharacterLimbs(this.playerMesh, dt, isPlayerMoving);
+    this.animateCharacterLimbs(activeMesh, dt, isPlayerMoving);
 
     // Câmera 3ª pessoa suave com Zoom
     const cameraDist = this.cameraZoom;
@@ -3590,11 +3799,11 @@ class FutmesaGame {
     camOffset.applyAxisAngle(new THREE.Vector3(1, 0, 0), this.mouseLook.pitch);
     camOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), this.mouseLook.yaw);
 
-    const targetCamPos = this.playerPos.clone().add(camOffset);
+    const targetCamPos = activePos.clone().add(camOffset);
     this.camCurrentPos.lerp(targetCamPos, 0.18);
     this.camera.position.copy(this.camCurrentPos);
 
-    const lookTarget = this.playerPos.clone().add(new THREE.Vector3(0, 1.15, 0));
+    const lookTarget = activePos.clone().add(new THREE.Vector3(0, 1.15, 0));
     lookTarget.add(forward.clone().multiplyScalar(5));
     this.camera.lookAt(lookTarget);
   }
@@ -3671,17 +3880,309 @@ class FutmesaGame {
 
     if (!this.isPaused) {
       this.updatePlayer(dt);
-      this.updateCPU(dt);
+      if (this.isOnline) {
+        this.updateOnlineFrame(dt);
+      } else {
+        this.updateCPU(dt);
+        this.updatePhysics(dt);
+      }
       if (this.arena === 'gym') {
         this.updateCrowd(dt, timeInSeconds);
         this.updateReferee(dt);
       } else {
         this.updateBeach(dt, timeInSeconds);
       }
-      this.updatePhysics(dt);
     }
 
     this.renderer.render(this.scene, this.camera);
+  }
+
+  // --- SINCRONIZAÇÃO MULTIPLAYER ONLINE + INTERPOLAÇÃO ---
+  beginOnlineMatch({ role, arena, hostName, guestName }) {
+    this.isOnline = true;
+    this.onlineRole = role;
+    this.onlineHostName = hostName || 'Lucas';
+    this.onlineGuestName = guestName || 'Player 2';
+    this.isPaused = false;
+    this.hasRemoteBallSnapshot = false;
+
+    const p1El = document.getElementById('name-player');
+    const p2El = document.getElementById('name-cpu');
+    if (p1El) p1El.innerText = `🇧🇷 ${this.onlineHostName.toUpperCase()}`;
+    if (p2El) p2El.innerText = `⚽ ${this.onlineGuestName.toUpperCase()}`;
+
+    this.diffBadge.innerText = 'MODO: ONLINE 1v1';
+    this.diffBadge.className = 'difficulty-badge';
+
+    this.setArena(arena || 'gym');
+    this.resetMatch();
+
+    if (role === 'guest') {
+      this.mouseLook = { yaw: Math.PI, pitch: 0.12 };
+      this.camCurrentPos.set(0, 2.1, -5.5);
+      this.remoteTargetPos.copy(this.playerPos);
+      this.remoteTargetYaw = Math.PI;
+    } else {
+      this.mouseLook = { yaw: 0, pitch: 0.12 };
+      this.camCurrentPos.set(0, 2.1, 5.5);
+      this.remoteTargetPos.copy(this.cpuPos);
+      this.remoteTargetYaw = 0;
+    }
+
+    if (this.isTouchDevice) {
+      const mobileControls = document.getElementById('mobile-controls');
+      if (mobileControls) mobileControls.classList.add('visible');
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    } else if (this.canvas.requestPointerLock) {
+      this.canvas.requestPointerLock();
+    }
+  }
+
+  updateOnlineFrame(dt) {
+    const smoothFactor = 1 - Math.exp(-18 * dt);
+
+    if (this.onlineRole === 'host') {
+      // Interpolar personagem do Guest (cpuMesh)
+      this.cpuPos.lerp(this.remoteTargetPos, smoothFactor);
+      this.cpuMesh.position.copy(this.cpuPos);
+      this.cpuMesh.rotation.y += (this.remoteTargetYaw - this.cpuMesh.rotation.y) * smoothFactor;
+      if (this.remoteIsMoving) this.cpuMesh.userData.walkCycle += dt * 11;
+      this.animateCharacterLimbs(this.cpuMesh, dt, this.remoteIsMoving);
+
+      this.updatePhysics(dt);
+
+      this.netSyncAccum += dt;
+      if (this.netSyncAccum >= 0.033) {
+        this.netSyncAccum = 0;
+        this.multiplayer.send({
+          type: 'state',
+          px: this.playerPos.x,
+          pz: this.playerPos.z,
+          pyaw: this.playerMesh.rotation.y,
+          pmov: !!this.localIsMoving,
+          bx: this.ball.position.x,
+          by: this.ball.position.y,
+          bz: this.ball.position.z,
+          bvx: this.ballVel.x,
+          bvy: this.ballVel.y,
+          bvz: this.ballVel.z,
+          sp: this.scorePlayer,
+          sc: this.scoreCpu,
+          t: this.touches,
+          srv: this.server,
+          wait: this.isWaitingServe,
+          over: this.roundOver
+        });
+      }
+    } else {
+      // Guest: envia input local e interpola Host + Bola
+      this.netSyncAccum += dt;
+      if (this.netSyncAccum >= 0.033) {
+        this.netSyncAccum = 0;
+        this.multiplayer.send({
+          type: 'input',
+          x: this.cpuPos.x,
+          z: this.cpuPos.z,
+          yaw: this.cpuMesh.rotation.y,
+          mov: !!this.localIsMoving
+        });
+      }
+
+      this.playerPos.lerp(this.remoteTargetPos, smoothFactor);
+      this.playerMesh.position.copy(this.playerPos);
+      this.playerMesh.rotation.y += (this.remoteTargetYaw - this.playerMesh.rotation.y) * smoothFactor;
+      if (this.remoteIsMoving) this.playerMesh.userData.walkCycle += dt * 11;
+      this.animateCharacterLimbs(this.playerMesh, dt, this.remoteIsMoving);
+
+      if (this.controlRing && this.controlRing.material.opacity > 0) {
+        this.controlRing.material.opacity -= dt * 2.2;
+        this.controlRing.scale.addScalar(dt * 3.5);
+      }
+
+      if (this.hasRemoteBallSnapshot) {
+        if (!this.isWaitingServe) {
+          this.remoteBallTargetVel.y -= CONFIG.gravity * dt;
+          this.remoteBallTargetPos.addScaledVector(this.remoteBallTargetVel, dt);
+        }
+        this.ball.position.lerp(this.remoteBallTargetPos, 1 - Math.exp(-22 * dt));
+        this.ball.rotation.x += this.remoteBallTargetVel.z * dt * 3.5;
+        this.ball.rotation.z -= this.remoteBallTargetVel.x * dt * 3.5;
+
+        this.ballShadow.position.x = this.ball.position.x;
+        this.ballShadow.position.z = this.ball.position.z;
+        const tY = this.getTableHeightAtZ(this.ball.position.z);
+        const sY = (tY !== null && Math.abs(this.ball.position.x) <= CONFIG.tableWidth / 2) ? tY : 0.01;
+        this.ballShadow.position.y = sY + 0.006;
+      }
+    }
+  }
+
+  onNetworkMessage(msg) {
+    if (!this.isOnline || !msg) return;
+
+    if (msg.type === 'input' && this.onlineRole === 'host') {
+      this.remoteTargetPos.set(msg.x, 0, msg.z);
+      this.remoteTargetYaw = msg.yaw;
+      this.remoteIsMoving = !!msg.mov;
+      return;
+    }
+
+    if (msg.type === 'action' && this.onlineRole === 'host') {
+      this.executeGuestAction(msg);
+      return;
+    }
+
+    if (msg.type === 'state' && this.onlineRole === 'guest') {
+      this.remoteTargetPos.set(msg.px, 0, msg.pz);
+      this.remoteTargetYaw = msg.pyaw;
+      this.remoteIsMoving = !!msg.pmov;
+
+      this.remoteBallTargetPos.set(msg.bx, msg.by, msg.bz);
+      this.remoteBallTargetVel.set(msg.bvx, msg.bvy, msg.bvz);
+      if (!this.hasRemoteBallSnapshot) {
+        this.ball.position.copy(this.remoteBallTargetPos);
+        this.hasRemoteBallSnapshot = true;
+      }
+
+      this.server = msg.srv;
+      this.isWaitingServe = msg.wait;
+      this.roundOver = msg.over;
+      if (this.scorePlayer !== msg.sp || this.scoreCpu !== msg.sc || this.touches !== msg.t) {
+        this.scorePlayer = msg.sp;
+        this.scoreCpu = msg.sc;
+        this.touches = msg.t;
+        this.updateHUD();
+      }
+      return;
+    }
+
+    if (msg.type === 'event' && this.onlineRole === 'guest') {
+      if (msg.kind === 'sound') {
+        if (msg.sound === 'kick') sounds.playKick();
+        const mesh = (msg.who === 'cpu') ? this.cpuMesh : this.playerMesh;
+        mesh.userData.kickTimer = 0.35;
+        mesh.userData.kickSide = msg.kickSide || 'right';
+      } else if (msg.kind === 'control') {
+        sounds.playControl();
+        const mesh = (msg.who === 'cpu') ? this.cpuMesh : this.playerMesh;
+        mesh.userData.kickTimer = 0.30;
+        mesh.userData.kickSide = 'left';
+        if (msg.ringPos && this.controlRing) {
+          this.controlRing.position.set(msg.ringPos.x, msg.ringPos.y, msg.ringPos.z);
+          this.controlRing.material.opacity = 0.85;
+          this.controlRing.scale.set(1, 1, 1);
+        }
+      } else if (msg.kind === 'point') {
+        this.scorePlayer = msg.sp;
+        this.scoreCpu = msg.sc;
+        this.updateHUD();
+        this.refereePointTo(msg.winner);
+        sounds.playPointCheer();
+        const p1Label = this.onlineHostName.toUpperCase();
+        const p2Label = this.onlineGuestName.toUpperCase();
+        const prefix = (this.arena === 'gym') ? 'Juiz confirmou: ' : '';
+        if (msg.winner === 'player') {
+          this.showBanner(`PONTO DE ${p1Label}! ⚽`, `👉 ${prefix}${msg.reason}`);
+        } else {
+          this.showBanner(`PONTO DE ${p2Label}! ⚽`, `👈 ${prefix}${msg.reason}`);
+        }
+      }
+    }
+  }
+
+  executeGuestAction(msg) {
+    if (this.roundOver) return;
+    if (msg.pos) {
+      this.cpuPos.set(msg.pos.x, 0, msg.pos.z);
+      this.remoteTargetPos.copy(this.cpuPos);
+    }
+
+    if (msg.kind === 'serve') {
+      if (!this.isWaitingServe || this.server !== 'cpu') return;
+      this.isWaitingServe = false;
+      this.touches = 1;
+      this.lastHitter = 'cpu';
+      this.sideWithBall = 'player';
+      this.tableBouncesThisTurn = 0;
+      this.lastBouncedSide = null;
+
+      const aimDir = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), msg.aimYaw ?? Math.PI);
+      const targetZ = 1.0 + Math.max(-0.3, Math.min(0.5, aimDir.z));
+      const targetX = Math.max(-0.75, Math.min(0.75, aimDir.x * 2.2));
+      const targetY = this.getTableHeightAtZ(targetZ) || 0.76;
+
+      this.launchBallToTarget(this.ball.position, new THREE.Vector3(targetX, targetY, targetZ), 0.84);
+      sounds.playKick();
+      this.cpuMesh.userData.kickTimer = 0.35;
+      this.cpuMesh.userData.kickSide = 'right';
+      this.multiplayer.send({ type: 'event', kind: 'sound', sound: 'kick', who: 'cpu', kickSide: 'right' });
+      this.updateHUD();
+      return;
+    }
+
+    const ballX = this.ball.position.x;
+    const ballY = this.ball.position.y;
+    const ballZ = this.ball.position.z;
+    const distToBall = this.cpuPos.distanceTo(new THREE.Vector3(ballX, 0, ballZ));
+
+    if (msg.kind === 'control') {
+      if (this.isWaitingServe && this.server === 'cpu') {
+        this.executeGuestAction({ ...msg, kind: 'serve' });
+        return;
+      }
+      if (ballZ < -0.05 && distToBall < 1.65 && ballY < 2.8 && ballY > 0.05 && this.touches < CONFIG.maxTouches) {
+        this.touches++;
+        this.sideWithBall = 'cpu';
+        this.lastHitter = 'cpu';
+        this.tableBouncesThisTurn = 0;
+        this.ball.position.x = this.cpuPos.x * 0.8 + this.ball.position.x * 0.2;
+        this.ball.position.z = this.cpuPos.z + 0.5;
+        this.ball.position.y = Math.max(0.9, Math.min(1.4, this.ball.position.y));
+        this.ballVel.set(0, 5.4, 0.1);
+        this.controlRing.position.set(this.ball.position.x, this.ball.position.y, this.ball.position.z);
+        this.controlRing.material.opacity = 0.85;
+        this.controlRing.scale.set(1, 1, 1);
+        sounds.playControl();
+        this.cpuMesh.userData.kickTimer = 0.30;
+        this.cpuMesh.userData.kickSide = 'left';
+        this.multiplayer.send({
+          type: 'event',
+          kind: 'control',
+          who: 'cpu',
+          ringPos: { x: this.ball.position.x, y: this.ball.position.y, z: this.ball.position.z }
+        });
+        this.updateHUD();
+      }
+      return;
+    }
+
+    if (msg.kind === 'kick') {
+      if (this.isWaitingServe && this.server === 'cpu') {
+        this.executeGuestAction({ ...msg, kind: 'serve' });
+        return;
+      }
+      if (ballZ < 0.0 && distToBall < 1.85 && ballY < 2.8 && ballY > 0.05) {
+        this.touches++;
+        this.lastHitter = 'cpu';
+        this.sideWithBall = 'player';
+        this.tableBouncesThisTurn = 0;
+        this.lastBouncedSide = null;
+
+        const aimDir = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), msg.aimYaw ?? Math.PI);
+        const targetZ = 1.1 + Math.max(-0.4, Math.min(0.55, aimDir.z));
+        const targetX = Math.max(-0.8, Math.min(0.8, aimDir.x * 2.4));
+        const targetY = this.getTableHeightAtZ(targetZ) || 0.76;
+
+        this.launchBallToTarget(this.ball.position, new THREE.Vector3(targetX, targetY, targetZ), 0.76);
+        sounds.playKick();
+        this.cpuMesh.userData.kickTimer = 0.35;
+        this.cpuMesh.userData.kickSide = 'right';
+        this.multiplayer.send({ type: 'event', kind: 'sound', sound: 'kick', who: 'cpu', kickSide: 'right' });
+        this.updateHUD();
+      }
+    }
   }
 
   pauseGame() {
@@ -3719,6 +4220,15 @@ class FutmesaGame {
     this.keys = {};
     this.joystickInput.x = 0;
     this.joystickInput.y = 0;
+    if (this.isOnline) {
+      this.multiplayer.leaveRoom();
+      this.isOnline = false;
+      this.onlineRole = null;
+      const p1El = document.getElementById('name-player');
+      const p2El = document.getElementById('name-cpu');
+      if (p1El) p1El.innerText = '🇧🇷 LUCAS';
+      if (p2El) p2El.innerText = '🤖 COMPUTADOR';
+    }
     const pauseOverlay = document.getElementById('pause-overlay');
     if (pauseOverlay) pauseOverlay.style.display = 'none';
     const mobileControls = document.getElementById('mobile-controls');

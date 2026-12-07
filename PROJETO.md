@@ -215,6 +215,7 @@ O personagem não consegue entrar dentro ou atravessar a mesa.
 | 10.1 | Dez 2026 | Adicionado **Quiosque de Praia (Quiosque 31)** no fundo do ambiente Praia (`buildBeachKiosk()`): telhado piramidal de piaçava com franja no beiral, pilares escuros, piso com grama e meio-fio branco, balcão com luz quente, poltronas com almofadas laranja, vasos tropicais e pórtico rústico com placa "31", boia e cardápio |
 | 10.2 | Dez 2026 | Adaptação completa para **celular (Mobile + PWA)**: modo horizontal obrigatório com aviso para girar em retrato, joystick virtual à esquerda, botões touch (`Saque`, `Ajeitar`, `Chutar`) à direita, giro de câmera por arraste na tela e zoom por pinça, HUD/menus responsivos e suporte a instalação como App (`manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`) |
 | 10.3 | Dez 2026 | Adicionado **botão de Pause (`⏸`)** no canto superior direito (ou tecla `P`), abrindo menu com opções **Continuar** (`resumeGame()`) e **Voltar ao Menu** (`returnToMenu()`), compatível com desktop e celular |
+| 11.0 | Dez 2026 | **Multiplayer Online 1v1** (`multiplayer.js` + `game.js`): menu "Jogar Online", salas públicas (descoberta em tempo real via MQTT WSS) e privadas, código de convite 6 dígitos, lobby de espera com status "Pronto" e início pelo anfitrião, sincronização em tempo real via WebRTC (PeerJS + STUN) entre redes diferentes, interpolação de personagens e bola, reconexão automática e exibição de ping (PC e celular) |
 
 ---
 

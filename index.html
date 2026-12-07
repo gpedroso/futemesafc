@@ -521,8 +521,250 @@
       box-shadow: 0 4px 14px rgba(251, 191, 36, 0.4);
     }
     #arena-overlay,
-    #pause-overlay {
+    #pause-overlay,
+    #multiplayer-overlay,
+    #lobby-overlay {
       display: none;
+    }
+    .start-actions {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .online-btn {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      padding: 15px 36px;
+      border-radius: 30px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.45);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .online-btn:hover {
+      transform: scale(1.06);
+      box-shadow: 0 12px 30px rgba(16, 185, 129, 0.65);
+    }
+    .mp-container {
+      width: min(880px, 94vw);
+      max-height: 78vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .mp-top-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .mp-input {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+      min-width: 180px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .mp-input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+    .mp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .mp-panel {
+      background: rgba(30, 41, 59, 0.84);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mp-panel h3 {
+      font-size: 15px;
+      font-weight: 900;
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .mp-btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mp-chip {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 23, 42, 0.75);
+      color: #cbd5e1;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .mp-chip.selected {
+      border-color: #38bdf8;
+      background: rgba(2, 132, 199, 0.35);
+      color: #fff;
+    }
+    .mp-action-btn {
+      padding: 11px 18px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb, #38bdf8);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .mp-action-btn.green {
+      background: linear-gradient(135deg, #059669, #10b981);
+    }
+    .mp-action-btn.secondary {
+      background: rgba(51, 65, 85, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+    }
+    .mp-action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .public-rooms-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 165px;
+      overflow-y: auto;
+    }
+    .public-room-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 10px;
+      padding: 8px 12px;
+      gap: 10px;
+    }
+    .public-room-meta {
+      display: flex;
+      flex-direction: column;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+    .public-room-meta small {
+      color: #94a3b8;
+      font-size: 11px;
+    }
+    .lobby-code-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px dashed #38bdf8;
+      border-radius: 14px;
+      padding: 10px 20px;
+    }
+    .lobby-code-value {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: #fbbf24;
+    }
+    .lobby-players-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      width: min(680px, 92vw);
+    }
+    .lobby-player-card {
+      background: rgba(30, 41, 59, 0.88);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+    .lobby-player-card.ready {
+      border-color: #22c55e;
+      box-shadow: 0 0 20px rgba(34, 197, 94, 0.25);
+    }
+    .lobby-role {
+      font-size: 11px;
+      font-weight: 800;
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .lobby-name {
+      font-size: 20px;
+      font-weight: 900;
+      color: #fff;
+    }
+    .lobby-status-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+    }
+    .lobby-status-pill.ready {
+      background: rgba(34, 197, 94, 0.25);
+      color: #4ade80;
+    }
+    .mp-status-text {
+      font-size: 13px;
+      color: #fbbf24;
+      font-weight: 700;
+      text-align: center;
+      min-height: 18px;
+    }
+    .ping-hud {
+      display: none;
+      margin-top: 3px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #4ade80;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 2px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(74, 222, 128, 0.35);
+    }
+    #net-status-toast {
+      display: none;
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(217, 119, 6, 0.94);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      z-index: 90;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
     }
     .pause-actions {
       display: flex;
@@ -832,6 +1074,29 @@
         padding: 8px 0;
         font-size: 12px;
       }
+      .online-btn {
+        font-size: 15px;
+        padding: 11px 24px;
+      }
+      .mp-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .mp-panel {
+        padding: 10px 12px;
+        gap: 6px;
+      }
+      .lobby-code-value {
+        font-size: 18px;
+        letter-spacing: 2px;
+      }
+      .lobby-player-card {
+        padding: 10px;
+        gap: 4px;
+      }
+      .lobby-name {
+        font-size: 15px;
+      }
     }
   </style>
   <!-- Three.js UMD via CDN -->
@@ -855,7 +1120,7 @@
       <div class="scoreboard-wrapper">
         <div class="scoreboard">
           <div class="team team-player">
-            <div class="team-name">🇧🇷 LUCAS</div>
+            <div class="team-name" id="name-player">🇧🇷 LUCAS</div>
             <div class="team-score" id="score-player">0</div>
           </div>
 
@@ -863,10 +1128,11 @@
             <div class="match-title">FUTMESA PRO</div>
             <div class="match-touches">Toques: <span id="touches-count">0 / 80</span></div>
             <div class="difficulty-badge" id="current-diff-badge">MODO: AMADOR</div>
+            <div class="ping-hud" id="ping-hud">PING: --ms | --ms</div>
           </div>
 
           <div class="team team-cpu">
-            <div class="team-name">🤖 COMPUTADOR</div>
+            <div class="team-name" id="name-cpu">🤖 COMPUTADOR</div>
             <div class="team-score" id="score-cpu">0</div>
           </div>
         </div>
@@ -956,11 +1222,16 @@
     </div>
   </div>
 
+  <div id="net-status-toast">Reconectando à partida...</div>
+
   <!-- 1. Tela Inicial -->
   <div class="overlay-screen" id="start-overlay">
     <h1>FUTMESA 3D</h1>
     <p>Projeto do Lucas • Campeonato FIFA / EA FC Style</p>
-    <button class="start-btn" id="start-btn">ENTRAR NA QUADRA</button>
+    <div class="start-actions">
+      <button class="start-btn" id="start-btn">ENTRAR NA QUADRA</button>
+      <button class="online-btn" id="btn-open-multiplayer" type="button">🌐 JOGAR ONLINE</button>
+    </div>
 
     <div class="instructions-list">
       <div>🚀 <strong>Tecla [F]</strong>: Saque com efeito</div>
@@ -1023,6 +1294,88 @@
     </div>
   </div>
 
+  <!-- 5. Menu Multiplayer Online -->
+  <div class="overlay-screen" id="multiplayer-overlay">
+    <h1>MULTIPLAYER ONLINE</h1>
+    <div class="mp-container">
+      <div class="mp-top-row">
+        <input class="mp-input" id="mp-player-name" type="text" maxlength="14" placeholder="Seu nome (ex: Lucas)" value="Lucas">
+        <button class="mp-action-btn secondary" id="btn-mp-back" type="button">⬅ Voltar</button>
+      </div>
+
+      <div class="mp-status-text" id="mp-status-text"></div>
+
+      <div class="mp-grid">
+        <div class="mp-panel">
+          <h3>🏠 Criar Sala</h3>
+          <div class="mp-btn-row">
+            <button class="mp-chip selected" id="chip-vis-public" type="button">🌍 Pública</button>
+            <button class="mp-chip" id="chip-vis-private" type="button">🔒 Privada</button>
+          </div>
+          <div class="mp-btn-row">
+            <button class="mp-chip selected" id="chip-arena-gym" type="button">🏟️ Ginásio</button>
+            <button class="mp-chip" id="chip-arena-beach" type="button">🏖️ Praia</button>
+          </div>
+          <button class="mp-action-btn green" id="btn-create-room" type="button">Criar Sala e Gerar Código</button>
+
+          <h3 style="margin-top: 6px;">🔑 Entrar por Código</h3>
+          <div class="mp-btn-row">
+            <input class="mp-input" id="mp-join-code" type="text" maxlength="8" placeholder="Código (ex: FM4K9P)" style="flex: 1; text-transform: uppercase; min-width: 110px;">
+            <button class="mp-action-btn" id="btn-join-code" type="button">Entrar</button>
+          </div>
+        </div>
+
+        <div class="mp-panel">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3>🌍 Salas Públicas</h3>
+            <button class="mp-action-btn secondary" id="btn-refresh-rooms" type="button" style="padding: 5px 10px; font-size: 11px;">↻ Atualizar</button>
+          </div>
+          <div class="public-rooms-list" id="public-rooms-list">
+            <div style="color: #94a3b8; font-size: 12px;">Buscando salas públicas disponíveis...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Lobby de Espera -->
+  <div class="overlay-screen" id="lobby-overlay">
+    <h1>LOBBY DA PARTIDA</h1>
+    <div class="lobby-code-box">
+      <span style="font-size: 12px; color: #cbd5e1; font-weight: 800;">CÓDIGO DA SALA:</span>
+      <span class="lobby-code-value" id="lobby-room-code">------</span>
+      <button class="mp-action-btn secondary" id="btn-copy-code" type="button" style="padding: 6px 12px; font-size: 11px;">📋 Copiar</button>
+    </div>
+
+    <div class="mp-status-text" id="lobby-status-text" style="margin: 10px 0;">Aguardando adversário...</div>
+
+    <div class="lobby-players-grid">
+      <div class="lobby-player-card" id="lobby-card-host">
+        <div class="lobby-role">👑 Anfitrião (Lucas)</div>
+        <div class="lobby-name" id="lobby-host-name">---</div>
+        <div class="lobby-status-pill" id="lobby-host-status">Aguardando</div>
+        <div style="font-size: 11px; color: #4ade80;" id="lobby-host-ping">Ping: 0ms</div>
+      </div>
+
+      <div class="lobby-player-card" id="lobby-card-guest">
+        <div class="lobby-role">⚽ Desafiante (Player 2)</div>
+        <div class="lobby-name" id="lobby-guest-name">Aguardando...</div>
+        <div class="lobby-status-pill" id="lobby-guest-status">Desconectado</div>
+        <div style="font-size: 11px; color: #4ade80;" id="lobby-guest-ping">Ping: --ms</div>
+      </div>
+    </div>
+
+    <div class="mp-btn-row" style="margin-top: 16px; justify-content: center;">
+      <button class="mp-action-btn green" id="btn-lobby-ready" type="button">✅ Estou Pronto</button>
+      <button class="mp-action-btn" id="btn-lobby-start" type="button" style="display: none;" disabled>🚀 Iniciar Partida</button>
+      <button class="mp-action-btn secondary" id="btn-lobby-leave" type="button">Sair da Sala</button>
+    </div>
+  </div>
+
+  <!-- Three.js + PeerJS + MQTT.js -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js"></script>
+  <script src="multiplayer.js"></script>
   <script src="game.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
