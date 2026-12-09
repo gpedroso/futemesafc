@@ -11,7 +11,7 @@ class MultiplayerManager {
     this.roomCode = null;
     this.isPublic = true;
     this.arena = 'gym';
-    this.playerName = 'Lucas';
+    this.playerName = (game && typeof game.getPlayerNick === 'function') ? game.getPlayerNick() : 'Jogador';
 
     this.inLobby = false;
     this.inMatch = false;
@@ -23,7 +23,7 @@ class MultiplayerManager {
     this.remotePing = 0;
 
     this.lobbyState = {
-      hostName: 'Lucas',
+      hostName: this.playerName,
       hostReady: false,
       guestName: '',
       guestReady: false,
@@ -54,7 +54,8 @@ class MultiplayerManager {
 
   getPlayerName() {
     const input = document.getElementById('mp-player-name');
-    const val = (input && input.value ? input.value.trim() : '') || 'Jogador';
+    const fallback = (this.game && typeof this.game.getPlayerNick === 'function') ? this.game.getPlayerNick() : 'Jogador';
+    const val = (input && input.value ? input.value.trim() : '') || fallback;
     this.playerName = val.slice(0, 14);
     return this.playerName;
   }

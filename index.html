@@ -7,7 +7,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Futmesa 3D">
-  <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    if (location.protocol !== 'file:') {
+      const m = document.createElement('link');
+      m.rel = 'manifest';
+      m.href = 'manifest.webmanifest';
+      document.head.appendChild(m);
+    }
+  </script>
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <title>Futmesa Olímpico 3D - Lucas</title>
@@ -523,8 +530,88 @@
     #arena-overlay,
     #pause-overlay,
     #multiplayer-overlay,
-    #lobby-overlay {
+    #lobby-overlay,
+    #account-overlay {
       display: none;
+    }
+    .account-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid rgba(56, 189, 248, 0.4);
+      border-radius: 18px;
+      padding: 20px 24px;
+      width: min(400px, 90vw);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .account-card .mp-input {
+      width: 100%;
+      text-align: center;
+      font-size: 16px;
+      padding: 12px 14px;
+    }
+    .account-error {
+      color: #fb7185;
+      font-size: 12px;
+      font-weight: 700;
+      min-height: 16px;
+      text-align: center;
+    }
+    .account-badge-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.84);
+      border: 1.5px solid rgba(56, 189, 248, 0.38);
+      border-radius: 999px;
+      padding: 6px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+    .account-badge-bar.visible {
+      display: flex;
+    }
+    .account-nick-pill {
+      font-weight: 900;
+      color: #38bdf8;
+      letter-spacing: 0.4px;
+    }
+    .account-stats-pill {
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .account-edit-btn {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .continue-btn {
+      display: none;
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #0f172a;
+      font-size: 17px;
+      font-weight: 900;
+      padding: 15px 30px;
+      border-radius: 30px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .continue-btn:hover {
+      transform: scale(1.06);
+      box-shadow: 0 12px 30px rgba(245, 158, 11, 0.65);
     }
     .start-actions {
       display: flex;
@@ -1098,9 +1185,15 @@
         padding: 8px 0;
         font-size: 12px;
       }
-      .online-btn {
-        font-size: 15px;
-        padding: 11px 24px;
+      .online-btn,
+      .continue-btn {
+        font-size: 14px;
+        padding: 11px 22px;
+      }
+      .account-badge-bar {
+        margin-bottom: 10px;
+        padding: 4px 12px;
+        font-size: 12px;
       }
       .mp-grid {
         grid-template-columns: 1fr 1fr;
@@ -1248,12 +1341,29 @@
 
   <div id="net-status-toast">Reconectando à partida...</div>
 
+  <!-- 0. Tela de Criação / Edição de Conta (apenas Nick) -->
+  <div class="overlay-screen" id="account-overlay">
+    <h1>CRIAR CONTA</h1>
+    <p>Escolha seu nick para entrar no Futmesa 3D. Seu progresso será salvo automaticamente neste navegador.</p>
+    <div class="account-card">
+      <input class="mp-input" id="account-nick-input" type="text" maxlength="14" placeholder="Digite seu nick (ex: Pedro10)" autocomplete="off">
+      <div class="account-error" id="account-error-text"></div>
+      <button class="start-btn" id="btn-save-account" type="button" style="width: 100%; padding: 13px 20px; font-size: 16px;">SALVAR E CONTINUAR</button>
+    </div>
+  </div>
+
   <!-- 1. Tela Inicial -->
   <div class="overlay-screen" id="start-overlay">
     <h1>FUTMESA 3D</h1>
-    <p>Projeto do Lucas • Campeonato FIFA / EA FC Style</p>
+    <p id="start-subtitle">Campeonato FIFA / EA FC Style</p>
+    <div class="account-badge-bar" id="account-badge-bar">
+      <span class="account-nick-pill" id="account-nick-display">👤 JOGADOR</span>
+      <span class="account-stats-pill" id="account-stats-display">0V • 0D • 0 pts</span>
+      <button class="account-edit-btn" id="btn-edit-nick" type="button">✏️ Trocar Nick</button>
+    </div>
     <div class="start-actions">
-      <button class="start-btn" id="start-btn">ENTRAR NA QUADRA</button>
+      <button class="continue-btn" id="btn-continue-match" type="button">▶ CONTINUAR PARTIDA</button>
+      <button class="start-btn" id="start-btn">NOVA PARTIDA</button>
       <button class="online-btn" id="btn-open-multiplayer" type="button">🌐 JOGAR ONLINE</button>
     </div>
 
@@ -1323,7 +1433,7 @@
     <h1>MULTIPLAYER ONLINE</h1>
     <div class="mp-container">
       <div class="mp-top-row">
-        <input class="mp-input" id="mp-player-name" type="text" maxlength="14" placeholder="Seu nome (ex: Lucas)" value="Lucas">
+        <input class="mp-input" id="mp-player-name" type="text" maxlength="14" placeholder="Seu nick" value="Jogador">
         <button class="mp-action-btn secondary" id="btn-mp-back" type="button">⬅ Voltar</button>
       </div>
 
@@ -1375,7 +1485,7 @@
 
     <div class="lobby-players-grid">
       <div class="lobby-player-card" id="lobby-card-host">
-        <div class="lobby-role">👑 Anfitrião (Lucas)</div>
+        <div class="lobby-role">👑 Anfitrião</div>
         <div class="lobby-name" id="lobby-host-name">---</div>
         <div class="lobby-status-pill" id="lobby-host-status">Aguardando</div>
         <div style="font-size: 11px; color: #4ade80;" id="lobby-host-ping">Ping: 0ms</div>

@@ -1,6 +1,6 @@
 # 🏆 FUTMESA OLÍMPICO 3D — DOCUMENTAÇÃO DO PROJETO
 > **Projeto do Lucas** · Desenvolvido com ❤️ usando HTML5 + Three.js
-> Última atualização: 07/12/2026
+> Última atualização: 09/12/2026
 
 ---
 
@@ -8,8 +8,12 @@
 
 | Arquivo | Descrição |
 |---|---|
-| `index.html` | Interface, estilos CSS, overlays e HUD |
-| `game.js` | Motor do jogo completo (física, 3D, IA, áudio) |
+| `index.html` | Interface, estilos CSS, overlays (Pause, Multiplayer, Lobby) e HUD |
+| `game.js` | Motor do jogo completo (física, 3D, IA, áudio, mobile, sincronização online) |
+| `multiplayer.js` | Gerenciador de Multiplayer Online (`MultiplayerManager`: WebRTC/PeerJS + MQTT WSS) |
+| `manifest.webmanifest` | Manifesto PWA para instalação como App no celular |
+| `sw.js` | Service Worker para cache offline e carregamento rápido |
+| `icon-192.png` / `icon-512.png` | Ícones do aplicativo PWA |
 | `JOGAR.bat` | Duplo-clique para abrir o jogo no navegador |
 | `mikasa_ref.jpg` | Imagem de referência da bola Mikasa FT-5 |
 | `README.md` | Notas rápidas |
@@ -38,6 +42,19 @@
 | `F` | **Sacar** (servir a bola) |
 | `Z` | **Ajeitar a bola** (cushion/controle — tem buffer de 750ms) |
 | `X` | **Chutar a bola** (ataque ofensivo) |
+| `P` / `⏸` | **Pausar** a partida (Continuar ou Voltar ao Menu) |
+
+### 📱 Controles no Celular (Modo Horizontal)
+- **Joystick virtual** (canto inferior esquerdo) para movimentação 360°
+- **Botões touch** (canto inferior direito): `Saque`, `Ajeitar` e `Chutar`
+- **Arrastar na tela** para girar a câmera e **pinça** para aproximar/afastar (Zoom)
+- **Botão `⏸`** no canto superior direito para pausar
+
+### 🌐 Multiplayer Online (PC e Celular)
+1. No menu principal, clique em **"🌐 JOGAR ONLINE"**
+2. Escolha seu nome e **Crie uma Sala** (Pública ou Privada, Ginásio ou Praia) ou **Entre** usando o código de 6 dígitos ou pela lista de **Salas Públicas**
+3. No **Lobby de Espera**, os jogadores clicam em **"ESTOU PRONTO"** e o anfitrião inicia a partida
+4. Durante o jogo, o **ping (ms)** é exibido no HUD e há reconexão automática em caso de queda temporária
 
 ---
 
@@ -166,7 +183,27 @@ FutmesaGame           → Classe principal do jogo
   pauseGame()         → Pausa física/IA, libera pointer lock e exibe menu de pausa
   resumeGame()        → Retoma a partida e restaura controles (PC ou touch)
   returnToMenu()      → Zera a partida e retorna à tela inicial
+  beginOnlineMatch()  → Inicia partida 1v1 online (Host z > 0, Guest z < 0 com câmera invertida)
+  updateOnlineFrame() → Envia/aplica estado sincronizado com interpolação (lerp + dead-reckoning)
+  onNetworkMessage()  → Trata pacotes WebRTC de estado, ações do Guest, placar e reconexão
+  executeGuestAction()→ Executa Saque/Ajeitar/Chutar do Guest no Host autoritativo
+  initAccountSystem() → Carrega/cria conta local por nick (`localStorage`) e restaura partida salva
+  saveProgress()      → Salva automaticamente estatísticas, preferências e estado da partida solo
+  resumeSavedMatch()  → Retoma a partida salva exatamente de onde o jogador parou
   animate()           → Loop principal requestAnimationFrame
+```
+
+### Módulo `multiplayer.js`
+
+```
+MultiplayerManager    → Conexão P2P (PeerJS + STUN) e descoberta pública (MQTT over WSS)
+  createRoom()        → Cria sala pública ou privada com código de convite de 6 caracteres
+  joinRoom()          → Conecta a uma sala pelo código ou lista pública
+  connectDiscovery()  → Conecta ao broker MQTT WSS (EMQX / HiveMQ fallback) para salas públicas
+  toggleReady()       → Alterna estado "Pronto" no lobby
+  hostStartMatch()    → Inicia a partida quando anfitrião e convidado estão conectados
+  startPingLoop()     → Mede latência (RTT/ping) em tempo real durante lobby e partida
+  attemptReconnect()  → Reconexão automática em quedas de sinalização ou DataChannel
 ```
 
 ### Física da Bola
@@ -216,6 +253,8 @@ O personagem não consegue entrar dentro ou atravessar a mesa.
 | 10.2 | Dez 2026 | Adaptação completa para **celular (Mobile + PWA)**: modo horizontal obrigatório com aviso para girar em retrato, joystick virtual à esquerda, botões touch (`Saque`, `Ajeitar`, `Chutar`) à direita, giro de câmera por arraste na tela e zoom por pinça, HUD/menus responsivos e suporte a instalação como App (`manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`) |
 | 10.3 | Dez 2026 | Adicionado **botão de Pause (`⏸`)** no canto superior direito (ou tecla `P`), abrindo menu com opções **Continuar** (`resumeGame()`) e **Voltar ao Menu** (`returnToMenu()`), compatível com desktop e celular |
 | 11.0 | Dez 2026 | **Multiplayer Online 1v1** (`multiplayer.js` + `game.js`): menu "Jogar Online", salas públicas (descoberta em tempo real via MQTT WSS) e privadas, código de convite 6 dígitos, lobby de espera com status "Pronto" e início pelo anfitrião, sincronização em tempo real via WebRTC (PeerJS + STUN) entre redes diferentes, interpolação de personagens e bola, reconexão automática e exibição de ping (PC e celular) |
+| 11.0.1 | Dez 2026 | **Ajustes Mobile do Multiplayer**: rolagem vertical fluida (`touch-action: pan-y`) nos menus e lista de salas públicas, `touch-action: manipulation` em botões/inputs, overlays responsivos alinhados ao topo no celular e atualização do cache PWA (`sw.js` v4) |
+| 12.0 | Dez 2026 | **Sistema de Conta por Nick e Salvamento Automático** (`localStorage`): criação/edição de conta informando apenas o nick (sem senha/e-mail), substituição do nome padrão "Lucas" no placar, banners e multiplayer, estatísticas de carreira (`Vitórias • Derrotas • Pontos`), salvamento automático contínuo da partida solo com botão **▶ Continuar** ao reabrir o navegador, correção de `manifest.webmanifest` em `file://` e cache PWA (`sw.js` v5) |
 
 ---
 

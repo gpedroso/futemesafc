@@ -126,6 +126,12 @@ class FutmesaGame {
     this.isWaitingServe = true;
     this.difficulty = 'amador';
 
+    // Estado da Conta e Progresso Salvo
+    this.accountStorageKey = 'futmesa_account_v1';
+    this.account = null;
+    this.isMatchActive = false;
+    this.autoSaveAccum = 0;
+
     // Estado Multiplayer Online
     this.isOnline = false;
     this.onlineRole = null; // 'host' | 'guest'
@@ -186,6 +192,7 @@ class FutmesaGame {
 
     this.setArena('gym');
     this.resetRound('player');
+    this.initAccountSystem();
     this.animate = this.animate.bind(this);
     requestAnimationFrame(this.animate);
   }
@@ -2818,7 +2825,13 @@ class FutmesaGame {
     };
 
     const startWithArena = (arenaType) => {
+      if (this.account) {
+        this.account.activeMatch = null;
+      }
       this.setArena(arenaType);
+      this.resetMatch();
+      this.isMatchActive = true;
+      this.saveProgress();
       arenaOverlay.style.display = 'none';
       if (this.isTouchDevice) {
         const mobileControls = document.getElementById('mobile-controls');
@@ -3554,11 +3567,14 @@ class FutmesaGame {
 
     this.refereePointTo(winner);
 
-    const p1Label = this.isOnline ? this.onlineHostName.toUpperCase() : 'LUCAS';
+    const p1Label = this.isOnline ? this.onlineHostName.toUpperCase() : this.getPlayerNick().toUpperCase();
     const p2Label = this.isOnline ? this.onlineGuestName.toUpperCase() : 'PLAYER2';
     const prefix = (this.arena === 'gym') ? 'Juiz confirmou: ' : '';
     if (winner === 'player') {
       this.scorePlayer++;
+      if (!this.isOnline && this.account) {
+        this.account.stats.totalPointsScored++;
+      }
       sounds.playPointCheer();
       this.showBanner(`PONTO DE ${p1Label}! ⚽`, `👉 ${prefix}${reason}`);
     } else {
@@ -3581,18 +3597,50 @@ class FutmesaGame {
     this.updateHUD();
 
     if (this.scorePlayer >= CONFIG.winningPoints && (this.scorePlayer - this.scoreCpu) >= 2) {
+      if (!this.isOnline && this.account) {
+        this.account.stats.wins++;
+        this.account.stats.matchesPlayed++;
+        this.account.activeMatch = null;
+        this.isMatchActive = false;
+        this.saveAccount();
+        this.applyAccountToUI();
+      }
       setTimeout(() => {
         this.showBanner(`🏆 ${p1Label} É O CAMPEÃO! 🥇`, 'Parabéns pela vitória espetacular!');
-        setTimeout(() => this.resetMatch(), 4000);
+        setTimeout(() => {
+          this.resetMatch();
+          if (!this.isOnline && document.getElementById('start-overlay').style.display === 'none') {
+            this.isMatchActive = true;
+            this.saveProgress();
+          }
+        }, 4000);
       }, 1900);
       return;
     }
     if (this.scoreCpu >= CONFIG.winningPoints && (this.scoreCpu - this.scorePlayer) >= 2) {
+      if (!this.isOnline && this.account) {
+        this.account.stats.losses++;
+        this.account.stats.matchesPlayed++;
+        this.account.activeMatch = null;
+        this.isMatchActive = false;
+        this.saveAccount();
+        this.applyAccountToUI();
+      }
       setTimeout(() => {
         this.showBanner(`🏆 ${p2Label} VENCEU!`, this.isOnline ? 'Grande partida online!' : 'O PLAYER2 venceu. Tente novamente!');
-        setTimeout(() => this.resetMatch(), 4000);
+        setTimeout(() => {
+          this.resetMatch();
+          if (!this.isOnline && document.getElementById('start-overlay').style.display === 'none') {
+            this.isMatchActive = true;
+            this.saveProgress();
+          }
+        }, 4000);
       }, 1900);
       return;
+    }
+
+    if (!this.isOnline) {
+      this.saveProgress();
     }
 
     const totalPoints = this.scorePlayer + this.scoreCpu;
@@ -3885,6 +3933,13 @@ class FutmesaGame {
       } else {
         this.updateCPU(dt);
         this.updatePhysics(dt);
+        if (this.isMatchActive) {
+          this.autoSaveAccum += dt;
+          if (this.autoSaveAccum >= 3.0) {
+            this.autoSaveAccum = 0;
+            this.saveProgress();
+          }
+        }
       }
       if (this.arena === 'gym') {
         this.updateCrowd(dt, timeInSeconds);
@@ -4188,6 +4243,9 @@ class FutmesaGame {
   pauseGame() {
     if (this.isPaused) return;
     this.isPaused = true;
+    if (!this.isOnline && this.isMatchActive) {
+      this.saveProgress();
+    }
     this.keys = {};
     this.joystickInput.x = 0;
     this.joystickInput.y = 0;
@@ -4220,13 +4278,17 @@ class FutmesaGame {
     this.keys = {};
     this.joystickInput.x = 0;
     this.joystickInput.y = 0;
+    if (!this.isOnline && this.isMatchActive) {
+      this.saveProgress();
+      this.isMatchActive = false;
+    }
     if (this.isOnline) {
       this.multiplayer.leaveRoom();
       this.isOnline = false;
       this.onlineRole = null;
       const p1El = document.getElementById('name-player');
       const p2El = document.getElementById('name-cpu');
-      if (p1El) p1El.innerText = '🇧🇷 LUCAS';
+      if (p1El) p1El.innerText = `🇧🇷 ${this.getPlayerNick().toUpperCase()}`;
       if (p2El) p2El.innerText = '🤖 COMPUTADOR';
     }
     const pauseOverlay = document.getElementById('pause-overlay');
@@ -4240,6 +4302,246 @@ class FutmesaGame {
     const startOverlay = document.getElementById('start-overlay');
     if (startOverlay) startOverlay.style.display = 'flex';
     this.resetMatch();
+    this.applyAccountToUI();
+  }
+
+  // --- SISTEMA DE CONTA E SALVAMENTO AUTOMÁTICO (localStorage) ---
+  getPlayerNick() {
+    return (this.account && this.account.nick) ? this.account.nick : 'Jogador';
+  }
+
+  loadAccount() {
+    try {
+      const raw = localStorage.getItem(this.accountStorageKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed.nick !== 'string' || !parsed.nick.trim()) return null;
+      parsed.nick = parsed.nick.trim().slice(0, 14);
+      parsed.stats = parsed.stats || { matchesPlayed: 0, wins: 0, losses: 0, totalPointsScored: 0 };
+      parsed.preferences = parsed.preferences || { difficulty: 'amador', arena: 'gym' };
+      return parsed;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  saveAccount() {
+    if (!this.account) return;
+    try {
+      localStorage.setItem(this.accountStorageKey, JSON.stringify(this.account));
+    } catch (e) {}
+  }
+
+  initAccountSystem() {
+    const accountOverlay = document.getElementById('account-overlay');
+    const startOverlay = document.getElementById('start-overlay');
+    const nickInput = document.getElementById('account-nick-input');
+    const errorText = document.getElementById('account-error-text');
+    const btnSave = document.getElementById('btn-save-account');
+    const btnEditNick = document.getElementById('btn-edit-nick');
+    const btnContinue = document.getElementById('btn-continue-match');
+
+    const submitAccount = () => {
+      const raw = nickInput ? nickInput.value.trim() : '';
+      if (raw.length < 2) {
+        if (errorText) errorText.innerText = 'Digite um nick com pelo menos 2 caracteres.';
+        return;
+      }
+      if (errorText) errorText.innerText = '';
+      this.createOrUpdateAccount(raw);
+    };
+
+    if (btnSave) btnSave.addEventListener('click', submitAccount);
+    if (nickInput) {
+      nickInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitAccount();
+        }
+      });
+    }
+    if (btnEditNick) {
+      btnEditNick.addEventListener('click', () => {
+        if (startOverlay) startOverlay.style.display = 'none';
+        if (accountOverlay) accountOverlay.style.display = 'flex';
+        if (nickInput) {
+          nickInput.value = this.getPlayerNick();
+          nickInput.focus();
+        }
+        if (errorText) errorText.innerText = '';
+      });
+    }
+    if (btnContinue) {
+      btnContinue.addEventListener('click', () => {
+        sounds.init();
+        this.resumeSavedMatch();
+      });
+    }
+
+    const saveOnExit = () => {
+      if (!this.isOnline && this.isMatchActive) {
+        this.saveProgress();
+      }
+    };
+    window.addEventListener('beforeunload', saveOnExit);
+    window.addEventListener('pagehide', saveOnExit);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') saveOnExit();
+    });
+
+    this.account = this.loadAccount();
+    if (!this.account) {
+      if (startOverlay) startOverlay.style.display = 'none';
+      if (accountOverlay) accountOverlay.style.display = 'flex';
+      if (nickInput) setTimeout(() => nickInput.focus(), 80);
+    } else {
+      if (this.account.activeMatch) {
+        this.restoreSavedMatch(this.account.activeMatch);
+        this.isMatchActive = false; // Aguarda clique em Continuar ou Nova Partida no menu
+      }
+      this.applyAccountToUI();
+    }
+  }
+
+  createOrUpdateAccount(rawNick) {
+    const cleanNick = rawNick.trim().slice(0, 14);
+    if (!this.account) {
+      this.account = {
+        nick: cleanNick,
+        createdAt: Date.now(),
+        lastPlayedAt: Date.now(),
+        stats: {
+          matchesPlayed: 0,
+          wins: 0,
+          losses: 0,
+          totalPointsScored: 0
+        },
+        preferences: {
+          difficulty: this.difficulty || 'amador',
+          arena: this.arena || 'gym'
+        },
+        activeMatch: null
+      };
+    } else {
+      this.account.nick = cleanNick;
+      this.account.lastPlayedAt = Date.now();
+    }
+    this.saveAccount();
+    this.applyAccountToUI();
+
+    const accountOverlay = document.getElementById('account-overlay');
+    const startOverlay = document.getElementById('start-overlay');
+    if (accountOverlay) accountOverlay.style.display = 'none';
+    if (startOverlay) startOverlay.style.display = 'flex';
+  }
+
+  applyAccountToUI() {
+    if (!this.account) return;
+    const nick = this.getPlayerNick();
+    const stats = this.account.stats || { wins: 0, losses: 0, totalPointsScored: 0 };
+
+    const badgeBar = document.getElementById('account-badge-bar');
+    const nickEl = document.getElementById('account-nick-display');
+    const statsEl = document.getElementById('account-stats-display');
+    if (badgeBar) badgeBar.classList.add('visible');
+    if (nickEl) nickEl.innerText = `👤 ${nick}`;
+    if (statsEl) statsEl.innerText = `${stats.wins || 0}V • ${stats.losses || 0}D • ${stats.totalPointsScored || 0} pts`;
+
+    if (!this.isOnline) {
+      const p1El = document.getElementById('name-player');
+      if (p1El) p1El.innerText = `🇧🇷 ${nick.toUpperCase()}`;
+    }
+
+    const mpInput = document.getElementById('mp-player-name');
+    if (mpInput) mpInput.value = nick;
+    if (this.multiplayer) this.multiplayer.playerName = nick;
+
+    const btnContinue = document.getElementById('btn-continue-match');
+    if (btnContinue) {
+      const m = this.account.activeMatch;
+      if (m && (m.scorePlayer > 0 || m.scoreCpu > 0 || m.touches > 0)) {
+        const arenaLabel = m.arena === 'beach' ? 'Praia' : 'Ginásio';
+        btnContinue.innerText = `▶ CONTINUAR (${m.scorePlayer} x ${m.scoreCpu} • ${arenaLabel})`;
+        btnContinue.style.display = 'inline-block';
+      } else {
+        btnContinue.style.display = 'none';
+      }
+    }
+  }
+
+  saveProgress() {
+    if (!this.account) return;
+    this.account.lastPlayedAt = Date.now();
+    this.account.preferences = {
+      difficulty: this.difficulty,
+      arena: this.arena
+    };
+    if (!this.isOnline && this.isMatchActive) {
+      this.account.activeMatch = {
+        scorePlayer: this.scorePlayer,
+        scoreCpu: this.scoreCpu,
+        server: this.server,
+        difficulty: this.difficulty,
+        arena: this.arena,
+        isWaitingServe: this.isWaitingServe,
+        touches: this.touches,
+        sideWithBall: this.sideWithBall,
+        lastHitter: this.lastHitter,
+        playerPos: { x: this.playerPos.x, y: this.playerPos.y, z: this.playerPos.z },
+        cpuPos: { x: this.cpuPos.x, y: this.cpuPos.y, z: this.cpuPos.z },
+        ballPos: { x: this.ball.position.x, y: this.ball.position.y, z: this.ball.position.z },
+        ballVel: { x: this.ballVel.x, y: this.ballVel.y, z: this.ballVel.z },
+        savedAt: Date.now()
+      };
+    }
+    this.saveAccount();
+  }
+
+  restoreSavedMatch(m) {
+    if (!m) return;
+    this.setDifficulty(m.difficulty || 'amador');
+    this.setArena(m.arena || 'gym');
+    this.scorePlayer = m.scorePlayer || 0;
+    this.scoreCpu = m.scoreCpu || 0;
+    this.server = m.server || 'player';
+    this.isWaitingServe = typeof m.isWaitingServe === 'boolean' ? m.isWaitingServe : true;
+    this.touches = m.touches || 0;
+    this.sideWithBall = m.sideWithBall || 'player';
+    this.lastHitter = m.lastHitter || 'player';
+    this.roundOver = false;
+
+    if (m.playerPos) this.playerPos.set(m.playerPos.x, m.playerPos.y, m.playerPos.z);
+    if (m.cpuPos) this.cpuPos.set(m.cpuPos.x, m.cpuPos.y, m.cpuPos.z);
+    if (m.ballPos) this.ball.position.set(m.ballPos.x, m.ballPos.y, m.ballPos.z);
+    if (m.ballVel) this.ballVel.set(m.ballVel.x, m.ballVel.y, m.ballVel.z);
+
+    this.playerMesh.position.copy(this.playerPos);
+    this.cpuMesh.position.copy(this.cpuPos);
+    this.updateHUD();
+  }
+
+  resumeSavedMatch() {
+    if (!this.account || !this.account.activeMatch) return;
+    this.restoreSavedMatch(this.account.activeMatch);
+    this.isPaused = false;
+    this.isMatchActive = true;
+
+    const startOverlay = document.getElementById('start-overlay');
+    const diffOverlay = document.getElementById('difficulty-overlay');
+    const arenaOverlay = document.getElementById('arena-overlay');
+    if (startOverlay) startOverlay.style.display = 'none';
+    if (diffOverlay) diffOverlay.style.display = 'none';
+    if (arenaOverlay) arenaOverlay.style.display = 'none';
+
+    if (this.isTouchDevice) {
+      const mobileControls = document.getElementById('mobile-controls');
+      if (mobileControls) mobileControls.classList.add('visible');
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    } else if (this.canvas.requestPointerLock) {
+      this.canvas.requestPointerLock();
+    }
   }
 }
 
