@@ -171,19 +171,30 @@ class FutmesaGame {
     this.beachAnimatedWaves = [];
     this.beachWalkers = [];
     this.oceanTex = null;
+    this.airplaneSeaTex = null;
+    this.airplaneClouds = [];
+    this.airplaneGroupRoot = null;
 
     this.diffBadge = document.getElementById('current-diff-badge');
 
     this.initThree();
     this.gymGroup = new THREE.Group();
     this.beachGroup = new THREE.Group();
+    this.backyardGroup = new THREE.Group();
+    this.airplaneGroup = new THREE.Group();
     this.beachGroup.visible = false;
+    this.backyardGroup.visible = false;
+    this.airplaneGroup.visible = false;
     this.scene.add(this.gymGroup);
     this.scene.add(this.beachGroup);
+    this.scene.add(this.backyardGroup);
+    this.scene.add(this.airplaneGroup);
 
     this.buildOlympicGym();
     this.buildFC26Grandstands();
     this.buildBeachArena();
+    this.buildBackyardArena();
+    this.buildAirplaneArena();
     this.buildUltraVisibleTable();
     this.buildRefereeNPC();
     this.buildBall();
@@ -210,10 +221,15 @@ class FutmesaGame {
 
   setArena(arenaType) {
     this.arena = arenaType;
+    const isGym = (arenaType === 'gym');
     const isBeach = (arenaType === 'beach');
+    const isBackyard = (arenaType === 'backyard');
+    const isAirplane = (arenaType === 'airplane');
 
-    if (this.gymGroup) this.gymGroup.visible = !isBeach;
+    if (this.gymGroup) this.gymGroup.visible = isGym;
     if (this.beachGroup) this.beachGroup.visible = isBeach;
+    if (this.backyardGroup) this.backyardGroup.visible = isBackyard;
+    if (this.airplaneGroup) this.airplaneGroup.visible = isAirplane;
 
     if (isBeach) {
       this.scene.background = new THREE.Color(0x60a5fa);
@@ -224,6 +240,24 @@ class FutmesaGame {
       this.sunLight.intensity = 1.35;
       this.light1.intensity = 0.4;
       this.light2.intensity = 0.35;
+    } else if (isBackyard) {
+      this.scene.background = new THREE.Color(0x7dd3fc);
+      this.scene.fog = new THREE.FogExp2(0xdbeafe, 0.0045);
+      this.ambientLight.color.setHex(0xffffff);
+      this.ambientLight.intensity = 0.82;
+      this.tableSpot.intensity = 0.35;
+      this.sunLight.intensity = 1.3;
+      this.light1.intensity = 0.45;
+      this.light2.intensity = 0.4;
+    } else if (isAirplane) {
+      this.scene.background = new THREE.Color(0x38bdf8);
+      this.scene.fog = new THREE.FogExp2(0xbae6fd, 0.0022);
+      this.ambientLight.color.setHex(0xf8fafc);
+      this.ambientLight.intensity = 0.85;
+      this.tableSpot.intensity = 0.4;
+      this.sunLight.intensity = 1.4;
+      this.light1.intensity = 0.45;
+      this.light2.intensity = 0.45;
     } else {
       this.scene.background = new THREE.Color(0x060c18);
       this.scene.fog = new THREE.FogExp2(0x060c18, 0.012);
@@ -238,11 +272,35 @@ class FutmesaGame {
     const locEl = document.getElementById('broadcast-loc');
     const cardTitle = document.getElementById('arena-card-title');
     const cardLine1 = document.getElementById('arena-card-line1');
-    if (locEl) locEl.innerText = isBeach ? 'COPACABANA, RIO DE JANEIRO' : 'RIO DE JANEIRO, BRASIL';
-    if (cardTitle) cardTitle.innerText = isBeach ? '🏖️ Praia de Copacabana' : '🏟️ Estádio FIFA Style';
-    if (cardLine1) cardLine1.innerText = isBeach
-      ? 'Areia dourada, mar com ondas e calçadão do Rio'
-      : 'Torcida densa idêntica às fotos do EA FC';
+    const arenaMeta = {
+      gym: {
+        loc: 'RIO DE JANEIRO, BRASIL',
+        title: '🏟️ Estádio FIFA Style',
+        line: 'Torcida densa idêntica às fotos do EA FC'
+      },
+      beach: {
+        loc: 'COPACABANA, RIO DE JANEIRO',
+        title: '🏖️ Praia de Copacabana',
+        line: 'Areia dourada, mar com ondas e calçadão do Rio'
+      },
+      backyard: {
+        loc: 'QUINTAL RESIDENCIAL',
+        title: '🏡 Quintal da Casa',
+        line: 'Gramado verde, cerca viva e varanda de pedra'
+      },
+      airplane: {
+        loc: 'ALTITUDE DE CRUZEIRO • LITORAL',
+        title: '✈️ Em Cima do Avião',
+        line: 'Sobre a fuselagem em voo sobre a praia e o mar'
+      }
+    }[arenaType] || {
+      loc: 'RIO DE JANEIRO, BRASIL',
+      title: '🏟️ Estádio FIFA Style',
+      line: 'Torcida densa idêntica às fotos do EA FC'
+    };
+    if (locEl) locEl.innerText = arenaMeta.loc;
+    if (cardTitle) cardTitle.innerText = arenaMeta.title;
+    if (cardLine1) cardLine1.innerText = arenaMeta.line;
   }
 
   initThree() {
@@ -1767,6 +1825,537 @@ class FutmesaGame {
     }
   }
 
+  buildBackyardArena() {
+    // 1. Céu azul ensolarado com nuvens brancas fofas (inspirado na foto do quintal)
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 512;
+    skyCanvas.height = 256;
+    const sCtx = skyCanvas.getContext('2d');
+    const skyGrad = sCtx.createLinearGradient(0, 0, 0, 256);
+    skyGrad.addColorStop(0.0, '#1d4ed8');
+    skyGrad.addColorStop(0.38, '#3b82f6');
+    skyGrad.addColorStop(0.68, '#93c5fd');
+    skyGrad.addColorStop(1.0, '#e0f2fe');
+    sCtx.fillStyle = skyGrad;
+    sCtx.fillRect(0, 0, 512, 256);
+
+    sCtx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    [[60, 74, 42, 15], [165, 58, 52, 18], [285, 82, 46, 15], [405, 64, 54, 17], [485, 88, 34, 12]].forEach(([cx, cy, rx, ry]) => {
+      sCtx.beginPath();
+      sCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      sCtx.ellipse(cx - rx * 0.48, cy + 5, rx * 0.6, ry * 0.85, 0, 0, Math.PI * 2);
+      sCtx.ellipse(cx + rx * 0.48, cy + 5, rx * 0.55, ry * 0.8, 0, 0, Math.PI * 2);
+      sCtx.fill();
+    });
+
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(115, 24, 16),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+    );
+    this.backyardGroup.add(skyDome);
+
+    const sunDisc = new THREE.Mesh(
+      new THREE.SphereGeometry(3.6, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfef9c3, fog: false })
+    );
+    sunDisc.position.set(-28, 42, -62);
+    this.backyardGroup.add(sunDisc);
+
+    // 2. Gramado Verde Natural do Quintal
+    const grassCanvas = document.createElement('canvas');
+    grassCanvas.width = 512;
+    grassCanvas.height = 512;
+    const gCtx = grassCanvas.getContext('2d');
+    gCtx.fillStyle = '#4e9128';
+    gCtx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 9000; i++) {
+      const gx = (i * 97) % 512;
+      const gy = (i * 151) % 512;
+      gCtx.fillStyle = (i % 3 === 0)
+        ? 'rgba(110, 178, 52, 0.28)'
+        : (i % 3 === 1 ? 'rgba(54, 112, 24, 0.28)' : 'rgba(148, 206, 78, 0.2)');
+      gCtx.fillRect(gx, gy, 2, 4);
+    }
+    const grassTex = new THREE.CanvasTexture(grassCanvas);
+    grassTex.wrapS = THREE.RepeatWrapping;
+    grassTex.wrapT = THREE.RepeatWrapping;
+    grassTex.repeat.set(32, 32);
+
+    const lawn = new THREE.Mesh(
+      new THREE.PlaneGeometry(220, 220),
+      new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.92, metalness: 0.0 })
+    );
+    lawn.rotation.x = -Math.PI / 2;
+    lawn.receiveShadow = true;
+    this.backyardGroup.add(lawn);
+
+    // Linhas discretas da área de jogo no gramado
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.72 });
+    const addLawnLine = (w, h, x, z) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lineMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.008, z);
+      this.backyardGroup.add(m);
+    };
+    addLawnLine(13.2, 0.09, 0, -11.0);
+    addLawnLine(13.2, 0.09, 0, 11.0);
+    addLawnLine(0.09, 22.0, -6.6, 0);
+    addLawnLine(0.09, 22.0, 6.6, 0);
+
+    // 3. Caminho de Bloquetes / Pedras Curvo e Pátio Circular ao Fundo
+    const paverCanvas = document.createElement('canvas');
+    paverCanvas.width = 256;
+    paverCanvas.height = 256;
+    const pCtx = paverCanvas.getContext('2d');
+    pCtx.fillStyle = '#c9b39c';
+    pCtx.fillRect(0, 0, 256, 256);
+    for (let row = 0; row < 16; row++) {
+      for (let col = 0; col < 8; col++) {
+        const ox = (row % 2) * 16;
+        const px = (col * 32 + ox) % 256;
+        const py = row * 16;
+        pCtx.fillStyle = ((row + col) % 4 === 0) ? '#b89b82' : (((row + col) % 2 === 0) ? '#d6c3ad' : '#cbb49c');
+        pCtx.fillRect(px + 1, py + 1, 30, 14);
+      }
+    }
+    const paverTex = new THREE.CanvasTexture(paverCanvas);
+    paverTex.wrapS = THREE.RepeatWrapping;
+    paverTex.wrapT = THREE.RepeatWrapping;
+    paverTex.repeat.set(3, 3);
+    const paverMat = new THREE.MeshStandardMaterial({ map: paverTex, roughness: 0.88 });
+
+    // Sequência de segmentos formando o caminho ao lado da varanda até o fundo
+    const pathPoints = [
+      [8.6, 13.0], [8.2, 9.5], [7.8, 6.0], [7.5, 2.5], [7.2, -1.0],
+      [6.8, -4.5], [6.2, -8.0], [5.0, -11.2], [2.4, -13.0], [-1.2, -13.6], [-4.8, -13.4]
+    ];
+    for (let i = 0; i < pathPoints.length - 1; i++) {
+      const [x1, z1] = pathPoints[i];
+      const [x2, z2] = pathPoints[i + 1];
+      const len = Math.hypot(x2 - x1, z2 - z1) + 0.45;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.03, len), paverMat);
+      seg.position.set((x1 + x2) / 2, 0.015, (z1 + z2) / 2);
+      seg.rotation.y = Math.atan2(x2 - x1, z2 - z1);
+      seg.receiveShadow = true;
+      this.backyardGroup.add(seg);
+    }
+    const patioCircle = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.35, 0.03, 24), paverMat);
+    patioCircle.position.set(-5.6, 0.016, -13.4);
+    patioCircle.receiveShadow = true;
+    this.backyardGroup.add(patioCircle);
+
+    // 4. Cerca Viva Alta (Tuias / Ciprestes) ao Redor do Quintal
+    const hedgeCanvas = document.createElement('canvas');
+    hedgeCanvas.width = 256;
+    hedgeCanvas.height = 256;
+    const hCtx = hedgeCanvas.getContext('2d');
+    hCtx.fillStyle = '#1e4d1b';
+    hCtx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 3600; i++) {
+      const hx = (i * 53) % 256;
+      const hy = (i * 113) % 256;
+      hCtx.fillStyle = (i % 3 === 0) ? '#2f6e24' : ((i % 3 === 1) ? '#143812' : '#438530');
+      hCtx.fillRect(hx, hy, 4, 4);
+    }
+    const hedgeTex = new THREE.CanvasTexture(hedgeCanvas);
+    hedgeTex.wrapS = THREE.RepeatWrapping;
+    hedgeTex.wrapT = THREE.RepeatWrapping;
+    hedgeTex.repeat.set(8, 2);
+    const hedgeMat = new THREE.MeshStandardMaterial({ map: hedgeTex, roughness: 0.92 });
+
+    const createHedgeWall = (x, z, w, h, d) => {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hedgeMat);
+      wall.position.set(x, h / 2, z);
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      this.backyardGroup.add(wall);
+    };
+    // Cerca viva esquerda, fundo e fechamento distante
+    createHedgeWall(-13.8, 0, 2.2, 4.6, 36);
+    createHedgeWall(0, -17.5, 30, 4.4, 2.2);
+    createHedgeWall(0, 22.0, 40, 4.2, 2.2);
+    createHedgeWall(20.5, 0, 2.2, 4.4, 42);
+
+    // Pinheiros ornamentais e arbustos próximos à cerca viva e ao caminho
+    const bushDarkMat = new THREE.MeshStandardMaterial({ color: 0x2d5e24, roughness: 0.9 });
+    const bushLightMat = new THREE.MeshStandardMaterial({ color: 0x4b7f35, roughness: 0.88 });
+    const createConifer = (x, z, scale = 1) => {
+      const g = new THREE.Group();
+      for (let i = 0; i < 3; i++) {
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry((1.05 - i * 0.22) * scale, (1.6 - i * 0.15) * scale, 10),
+          i % 2 === 0 ? bushDarkMat : bushLightMat
+        );
+        cone.position.y = (0.8 + i * 0.85) * scale;
+        cone.castShadow = true;
+        g.add(cone);
+      }
+      g.position.set(x, 0, z);
+      this.backyardGroup.add(g);
+    };
+    createConifer(-2.2, -15.2, 1.15);
+    createConifer(4.5, -14.8, 1.0);
+    createConifer(-11.4, -9.5, 1.2);
+    createConifer(-11.6, 7.5, 0.95);
+
+    [[-11.8, -14.2, 0.9], [-9.2, -15.4, 0.85], [6.4, -12.6, 0.75], [-11.5, 0.5, 0.95], [10.4, 13.8, 0.85]].forEach(([bx, bz, s]) => {
+      const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 1), bushLightMat);
+      bush.scale.set(1.2, 0.8, 1.2);
+      bush.position.set(bx, s * 0.45, bz);
+      bush.castShadow = true;
+      this.backyardGroup.add(bush);
+    });
+
+    // 5. Varanda e Casa Moderna à Direita (pedras, degraus bege, pilar branco, sacada e mesa de madeira)
+    const porchGroup = new THREE.Group();
+    const stoneCanvas = document.createElement('canvas');
+    stoneCanvas.width = 256;
+    stoneCanvas.height = 256;
+    const stCtx = stoneCanvas.getContext('2d');
+    stCtx.fillStyle = '#a89f91';
+    stCtx.fillRect(0, 0, 256, 256);
+    for (let r = 0; r < 16; r++) {
+      for (let c = 0; c < 6; c++) {
+        const sx = (c * 44 + (r % 2) * 20) % 256;
+        const sy = r * 16;
+        const shades = ['#cfc6b8', '#b7ada0', '#9f9689', '#ded6ca'];
+        stCtx.fillStyle = shades[(r * 3 + c) % shades.length];
+        stCtx.fillRect(sx + 1, sy + 1, 41, 14);
+      }
+    }
+    const stoneTex = new THREE.CanvasTexture(stoneCanvas);
+    stoneTex.wrapS = THREE.RepeatWrapping;
+    stoneTex.wrapT = THREE.RepeatWrapping;
+    stoneTex.repeat.set(3, 2);
+    const stoneMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.9 });
+    const tileMat = new THREE.MeshStandardMaterial({ color: 0xe8dccb, roughness: 0.65 });
+    const whiteWallMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.55 });
+
+    // Degraus de acesso da varanda
+    for (let s = 0; s < 3; s++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 13.6), tileMat);
+      step.position.set(9.4 + s * 0.55, 0.09 + s * 0.18, -1.0);
+      step.castShadow = true;
+      step.receiveShadow = true;
+      porchGroup.add(step);
+    }
+
+    // Piso principal da varanda
+    const porchFloor = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.54, 14.0), tileMat);
+    porchFloor.position.set(13.6, 0.27, -1.0);
+    porchFloor.receiveShadow = true;
+    porchGroup.add(porchFloor);
+
+    // Parede de pedra natural no fundo da varanda
+    const stoneWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.2, 13.8), stoneMat);
+    stoneWall.position.set(16.7, 2.64, -1.0);
+    stoneWall.castShadow = true;
+    stoneWall.receiveShadow = true;
+    porchGroup.add(stoneWall);
+
+    // Pilar branco frontal da varanda
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.65, 3.8, 0.65), whiteWallMat);
+    pillar.position.set(10.8, 2.44, -6.4);
+    pillar.castShadow = true;
+    porchGroup.add(pillar);
+
+    const pillar2 = new THREE.Mesh(new THREE.BoxGeometry(0.65, 3.8, 0.65), whiteWallMat);
+    pillar2.position.set(10.8, 2.44, 4.6);
+    pillar2.castShadow = true;
+    porchGroup.add(pillar2);
+
+    // Laje / Teto da varanda + 2º pavimento com guarda-corpo de vidro
+    const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.65, 14.6), whiteWallMat);
+    roofSlab.position.set(13.6, 4.55, -1.0);
+    roofSlab.castShadow = true;
+    porchGroup.add(roofSlab);
+
+    const upperWall = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.8, 13.8), whiteWallMat);
+    upperWall.position.set(14.4, 6.25, -1.0);
+    porchGroup.add(upperWall);
+
+    const glassRail = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 1.1, 14.2),
+      new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.42, roughness: 0.1 })
+    );
+    glassRail.position.set(10.2, 5.4, -1.0);
+    porchGroup.add(glassRail);
+
+    // Floreira de pedra na ponta da varanda
+    const planter = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 1.8), stoneMat);
+    planter.position.set(10.3, 0.45, -8.5);
+    porchGroup.add(planter);
+    const planterPlant = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65, 1), bushLightMat);
+    planterPlant.position.set(10.3, 1.05, -8.5);
+    porchGroup.add(planterPlant);
+
+    // Mesa e cadeiras de madeira na varanda
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c4a24, roughness: 0.72 });
+    const cushionMat = new THREE.MeshStandardMaterial({ color: 0x3f7a2d, roughness: 0.85 });
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 2.4), woodMat);
+    tableTop.position.set(13.5, 1.32, -1.0);
+    porchGroup.add(tableTop);
+    [[-0.6, -1.0], [0.6, -1.0], [-0.6, 1.0], [0.6, 1.0]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.76, 0.08), woodMat);
+      leg.position.set(13.5 + lx, 0.92, -1.0 + lz);
+      porchGroup.add(leg);
+    });
+    [[12.2, -1.6], [12.2, -0.4], [14.8, -1.6], [14.8, -0.4]].forEach(([cx, cz]) => {
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.55), cushionMat);
+      seat.position.set(cx, 1.0, cz);
+      porchGroup.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 0.55), woodMat);
+      back.position.set(cx + (cx < 13.5 ? -0.25 : 0.25), 1.32, cz);
+      porchGroup.add(back);
+    });
+
+    this.backyardGroup.add(porchGroup);
+  }
+
+  buildAirplaneArena() {
+    // 1. Céu aberto de altitude com sol brilhante
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 512;
+    skyCanvas.height = 256;
+    const sCtx = skyCanvas.getContext('2d');
+    const skyGrad = sCtx.createLinearGradient(0, 0, 0, 256);
+    skyGrad.addColorStop(0.0, '#0284c7');
+    skyGrad.addColorStop(0.45, '#38bdf8');
+    skyGrad.addColorStop(0.75, '#bae6fd');
+    skyGrad.addColorStop(1.0, '#e0f2fe');
+    sCtx.fillStyle = skyGrad;
+    sCtx.fillRect(0, 0, 512, 256);
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(135, 24, 16),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+    );
+    this.airplaneGroup.add(skyDome);
+
+    const sunDisc = new THREE.Mesh(
+      new THREE.SphereGeometry(4.5, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfef9c3, fog: false })
+    );
+    sunDisc.position.set(42, 46, -72);
+    this.airplaneGroup.add(sunDisc);
+
+    // 2. Litoral lá embaixo (Areia clara à esquerda, mar turquesa -> azul profundo à direita, como na foto)
+    const coastCanvas = document.createElement('canvas');
+    coastCanvas.width = 512;
+    coastCanvas.height = 512;
+    const cCtx = coastCanvas.getContext('2d');
+
+    const coastGrad = cCtx.createLinearGradient(0, 0, 512, 0);
+    coastGrad.addColorStop(0.0, '#efe1cf');
+    coastGrad.addColorStop(0.32, '#e6cfb6');
+    coastGrad.addColorStop(0.36, '#ffffff');
+    coastGrad.addColorStop(0.40, '#2dd4bf');
+    coastGrad.addColorStop(0.55, '#0891b2');
+    coastGrad.addColorStop(0.78, '#0369a1');
+    coastGrad.addColorStop(1.0, '#0c4a6e');
+    cCtx.fillStyle = coastGrad;
+    cCtx.fillRect(0, 0, 512, 512);
+
+    // Espuma e brilho do sol na água
+    for (let i = 0; i < 4200; i++) {
+      const rx = (i * 89) % 512;
+      const ry = (i * 173) % 512;
+      if (rx > 175 && rx < 205) {
+        cCtx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        cCtx.fillRect(rx, ry, 5, 3);
+      } else if (rx >= 205) {
+        cCtx.fillStyle = (i % 5 === 0) ? 'rgba(255, 255, 255, 0.32)' : 'rgba(186, 230, 253, 0.14)';
+        cCtx.fillRect(rx, ry, 3, 2);
+      }
+    }
+
+    this.airplaneSeaTex = new THREE.CanvasTexture(coastCanvas);
+    this.airplaneSeaTex.wrapS = THREE.ClampToEdgeWrapping;
+    this.airplaneSeaTex.wrapT = THREE.RepeatWrapping;
+    this.airplaneSeaTex.repeat.set(1, 5);
+
+    const seaBelow = new THREE.Mesh(
+      new THREE.PlaneGeometry(240, 260),
+      new THREE.MeshBasicMaterial({ map: this.airplaneSeaTex })
+    );
+    seaBelow.rotation.x = -Math.PI / 2;
+    seaBelow.position.set(14, -32, 0);
+    this.airplaneGroup.add(seaBelow);
+
+    // 3. Nuvens baixas passando abaixo do avião
+    this.airplaneClouds = [];
+    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 });
+    for (let i = 0; i < 14; i++) {
+      const cg = new THREE.Group();
+      for (let p = 0; p < 3; p++) {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(2.8 + (p % 2), 10, 8), cloudMat);
+        puff.scale.set(1.6, 0.45, 1.2);
+        puff.position.set((p - 1) * 2.6, 0, (p % 2) * 1.1);
+        cg.add(puff);
+      }
+      cg.position.set(
+        ((i % 2 === 0 ? -1 : 1) * (18 + (i * 5) % 36)),
+        -12 - (i % 4) * 3.5,
+        -75 + i * 12
+      );
+      this.airplaneGroup.add(cg);
+      this.airplaneClouds.push(cg);
+    }
+
+    // 4. Avião Comercial Gigante (Quadrimotor Branco com Cauda Roxa, parte circulada como arena)
+    const plane = new THREE.Group();
+    const fuselageWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.15 });
+    const deckMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55, metalness: 0.08 });
+    const wingMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.2 });
+    const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.5 });
+    const tailPurpleMat = new THREE.MeshStandardMaterial({ color: 0x6d5cae, roughness: 0.4, metalness: 0.15 });
+
+    // Fuselagem principal cilíndrica posicionada de modo que o topo (y = 0) sustente a mesa e jogadores
+    const fuselageBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.4, 4.4, 34, 28),
+      fuselageWhite
+    );
+    fuselageBody.rotation.x = Math.PI / 2;
+    fuselageBody.scale.set(1.38, 1.0, 0.92);
+    fuselageBody.position.set(0, -3.95, 0);
+    fuselageBody.receiveShadow = true;
+    plane.add(fuselageBody);
+
+    // Convés superior plano integrado ao topo da fuselagem e raiz das asas (área segura para jogar)
+    const upperDeck = new THREE.Mesh(
+      new THREE.BoxGeometry(10.6, 0.18, 25.0),
+      deckMat
+    );
+    upperDeck.position.set(0, -0.09, 0);
+    upperDeck.receiveShadow = true;
+    plane.add(upperDeck);
+
+    // Marcações de segurança/pista no topo da fuselagem ao redor da mesa
+    const planeLineMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.8 });
+    const addDeckLine = (w, h, x, z) => {
+      const l = new THREE.Mesh(new THREE.PlaneGeometry(w, h), planeLineMat);
+      l.rotation.x = -Math.PI / 2;
+      l.position.set(x, 0.01, z);
+      plane.add(l);
+    };
+    addDeckLine(9.6, 0.1, 0, -11.2);
+    addDeckLine(9.6, 0.1, 0, 11.2);
+    addDeckLine(0.1, 22.4, -4.8, 0);
+    addDeckLine(0.1, 22.4, 4.8, 0);
+
+    // Nariz e Cockpit à frente (-Z)
+    const noseCone = new THREE.Mesh(
+      new THREE.SphereGeometry(4.35, 24, 16),
+      fuselageWhite
+    );
+    noseCone.scale.set(1.38, 0.92, 1.95);
+    noseCone.position.set(0, -3.95, -17.0);
+    plane.add(noseCone);
+
+    const cockpitGlass = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.2, 3.6, 0.9, 18, 1, false, -Math.PI * 0.36, Math.PI * 0.72),
+      darkTrimMat
+    );
+    cockpitGlass.rotation.y = Math.PI;
+    cockpitGlass.scale.set(1.25, 1, 1.3);
+    cockpitGlass.position.set(0, -1.65, -21.0);
+    plane.add(cockpitGlass);
+
+    // Fileiras de janelinhas laterais da fuselagem
+    for (let z = -14; z <= 14; z += 1.35) {
+      [-5.85, 5.85].forEach((wx) => {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.38, 0.55), darkTrimMat);
+        win.position.set(wx, -1.9, z);
+        plane.add(win);
+      });
+    }
+
+    // Cone traseiro da fuselagem (+Z)
+    const tailCone = new THREE.Mesh(
+      new THREE.ConeGeometry(4.3, 12.5, 24),
+      fuselageWhite
+    );
+    tailCone.rotation.x = Math.PI / 2;
+    tailCone.scale.set(1.35, 1.0, 0.9);
+    tailCone.position.set(0, -3.7, 23.0);
+    plane.add(tailCone);
+
+    // Leme vertical roxo/azul-violeta na cauda (fiel à foto)
+    const tailFinShape = new THREE.Shape();
+    tailFinShape.moveTo(0, 0);
+    tailFinShape.lineTo(6.5, 0);
+    tailFinShape.lineTo(8.5, 7.2);
+    tailFinShape.lineTo(5.6, 7.2);
+    tailFinShape.closePath();
+    const tailFin = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(tailFinShape, { depth: 0.45, bevelEnabled: false }),
+      tailPurpleMat
+    );
+    tailFin.rotation.y = -Math.PI / 2;
+    tailFin.position.set(0.22, -1.8, 19.2);
+    plane.add(tailFin);
+
+    // Estabilizadores horizontais da cauda
+    [-1, 1].forEach((side) => {
+      const hStab = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.25, 3.8), wingMat);
+      hStab.position.set(side * 5.2, -2.5, 22.2);
+      hStab.rotation.y = side * -0.38;
+      plane.add(hStab);
+    });
+
+    // Asas Principais Enflechadas (esquerda e direita) + 4 Turbinas (2 de cada lado)
+    [-1, 1].forEach((side) => {
+      const wingRoot = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.45, 13.5), wingMat);
+      wingRoot.position.set(side * 6.5, -0.38, 1.2);
+      wingRoot.receiveShadow = true;
+      plane.add(wingRoot);
+
+      const outerWing = new THREE.Mesh(new THREE.BoxGeometry(20.5, 0.42, 6.2), wingMat);
+      outerWing.position.set(side * 18.0, -0.55, 4.8);
+      outerWing.rotation.y = side * -0.44;
+      outerWing.rotation.z = side * 0.04;
+      plane.add(outerWing);
+
+      // Winglet na ponta da asa
+      const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.2, 2.0), tailPurpleMat);
+      winglet.position.set(side * 27.6, 0.5, 9.2);
+      winglet.rotation.z = side * -0.25;
+      plane.add(winglet);
+
+      // 2 Turbinas sob cada asa (quadrimotor)
+      [
+        [side * 11.8, -1.65, -0.2],
+        [side * 19.2, -1.55, 3.2]
+      ].forEach(([ex, ey, ez]) => {
+        const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.92, 4.2, 16), fuselageWhite);
+        nacelle.rotation.x = Math.PI / 2;
+        nacelle.position.set(ex, ey, ez);
+        plane.add(nacelle);
+
+        const intake = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.25, 16), darkTrimMat);
+        intake.rotation.x = Math.PI / 2;
+        intake.position.set(ex, ey, ez - 2.05);
+        plane.add(intake);
+      });
+    });
+
+    this.airplaneGroup.add(plane);
+  }
+
+  updateAirplane(dt, time) {
+    if (this.airplaneSeaTex) {
+      this.airplaneSeaTex.offset.y = (time * 0.14) % 1;
+    }
+    for (let i = 0; i < this.airplaneClouds.length; i++) {
+      const c = this.airplaneClouds[i];
+      c.position.z += dt * 18;
+      if (c.position.z > 90) {
+        c.position.z = -90;
+      }
+    }
+  }
+
   // --- MESA OFICIAL AMPLIADA E DESTACADA ---
   buildUltraVisibleTable() {
     this.tableGroup = new THREE.Group();
@@ -2811,6 +3400,8 @@ class FutmesaGame {
     const btnAvancado = document.getElementById('btn-diff-avancado');
     const btnGym = document.getElementById('btn-arena-gym');
     const btnBeach = document.getElementById('btn-arena-beach');
+    const btnBackyard = document.getElementById('btn-arena-backyard');
+    const btnAirplane = document.getElementById('btn-arena-airplane');
 
     startBtn.addEventListener('click', () => {
       sounds.init();
@@ -2848,6 +3439,8 @@ class FutmesaGame {
     btnAvancado.addEventListener('click', () => selectDifficulty('avancado'));
     btnGym.addEventListener('click', () => startWithArena('gym'));
     btnBeach.addEventListener('click', () => startWithArena('beach'));
+    if (btnBackyard) btnBackyard.addEventListener('click', () => startWithArena('backyard'));
+    if (btnAirplane) btnAirplane.addEventListener('click', () => startWithArena('airplane'));
 
     // Eventos Multiplayer Online
     const btnOpenMp = document.getElementById('btn-open-multiplayer');
@@ -2858,6 +3451,8 @@ class FutmesaGame {
     const chipPrivate = document.getElementById('chip-vis-private');
     const chipGym = document.getElementById('chip-arena-gym');
     const chipBeach = document.getElementById('chip-arena-beach');
+    const chipBackyard = document.getElementById('chip-arena-backyard');
+    const chipAirplane = document.getElementById('chip-arena-airplane');
     const btnCreateRoom = document.getElementById('btn-create-room');
     const btnJoinCode = document.getElementById('btn-join-code');
     const inputJoinCode = document.getElementById('mp-join-code');
@@ -2897,18 +3492,18 @@ class FutmesaGame {
         chipPublic.classList.remove('selected');
       });
     }
-    if (chipGym && chipBeach) {
-      chipGym.addEventListener('click', () => {
-        selectedMpArena = 'gym';
-        chipGym.classList.add('selected');
-        chipBeach.classList.remove('selected');
+    const arenaChips = [
+      { el: chipGym, arena: 'gym' },
+      { el: chipBeach, arena: 'beach' },
+      { el: chipBackyard, arena: 'backyard' },
+      { el: chipAirplane, arena: 'airplane' }
+    ].filter((item) => item.el);
+    arenaChips.forEach(({ el, arena }) => {
+      el.addEventListener('click', () => {
+        selectedMpArena = arena;
+        arenaChips.forEach((other) => other.el.classList.toggle('selected', other.el === el));
       });
-      chipBeach.addEventListener('click', () => {
-        selectedMpArena = 'beach';
-        chipBeach.classList.add('selected');
-        chipGym.classList.remove('selected');
-      });
-    }
+    });
     if (btnCreateRoom) {
       btnCreateRoom.addEventListener('click', () => {
         this.multiplayer.createRoom(selectedPublic, selectedMpArena);
@@ -3944,8 +4539,10 @@ class FutmesaGame {
       if (this.arena === 'gym') {
         this.updateCrowd(dt, timeInSeconds);
         this.updateReferee(dt);
-      } else {
+      } else if (this.arena === 'beach') {
         this.updateBeach(dt, timeInSeconds);
+      } else if (this.arena === 'airplane') {
+        this.updateAirplane(dt, timeInSeconds);
       }
     }
 

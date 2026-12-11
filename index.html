@@ -527,6 +527,35 @@
       color: #0f172a;
       box-shadow: 0 4px 14px rgba(251, 191, 36, 0.4);
     }
+    .diff-card.backyard {
+      border-color: rgba(74, 222, 128, 0.45);
+    }
+    .diff-card.backyard:hover {
+      border-color: #4ade80;
+      box-shadow: 0 12px 32px rgba(74, 222, 128, 0.4);
+    }
+    .diff-card.backyard .diff-title { color: #4ade80; }
+    .diff-card.backyard .diff-btn {
+      background: linear-gradient(135deg, #15803d, #22c55e);
+      box-shadow: 0 4px 14px rgba(34, 197, 94, 0.4);
+    }
+    .diff-card.airplane {
+      border-color: rgba(129, 140, 248, 0.45);
+    }
+    .diff-card.airplane:hover {
+      border-color: #818cf8;
+      box-shadow: 0 12px 32px rgba(129, 140, 248, 0.4);
+    }
+    .diff-card.airplane .diff-title { color: #a5b4fc; }
+    .diff-card.airplane .diff-btn {
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+    }
+    #arena-overlay .difficulty-cards-container {
+      flex-wrap: wrap;
+      max-width: 960px;
+      justify-content: center;
+    }
     #arena-overlay,
     #pause-overlay,
     #multiplayer-overlay,
@@ -1425,6 +1454,24 @@
         </div>
         <button class="diff-btn">JOGAR NA PRAIA</button>
       </div>
+
+      <div class="diff-card backyard" id="btn-arena-backyard">
+        <div class="diff-icon">🏡</div>
+        <div class="diff-title">QUINTAL DA CASA</div>
+        <div class="diff-desc">
+          Partida no gramado verde do quintal! Cerca viva alta, caminho de pedras, varanda elevada com muro de pedra e céu azul.
+        </div>
+        <button class="diff-btn">JOGAR NO QUINTAL</button>
+      </div>
+
+      <div class="diff-card airplane" id="btn-arena-airplane">
+        <div class="diff-icon">✈️</div>
+        <div class="diff-title">EM CIMA DO AVIÃO</div>
+        <div class="diff-desc">
+          Futmesa radical no topo da fuselagem de um avião comercial em pleno voo sobre o mar turquesa e a praia lá embaixo!
+        </div>
+        <button class="diff-btn">JOGAR NO AVIÃO</button>
+      </div>
     </div>
   </div>
 
@@ -1446,9 +1493,11 @@
             <button class="mp-chip selected" id="chip-vis-public" type="button">🌍 Pública</button>
             <button class="mp-chip" id="chip-vis-private" type="button">🔒 Privada</button>
           </div>
-          <div class="mp-btn-row">
+          <div class="mp-btn-row" style="flex-wrap: wrap;">
             <button class="mp-chip selected" id="chip-arena-gym" type="button">🏟️ Ginásio</button>
             <button class="mp-chip" id="chip-arena-beach" type="button">🏖️ Praia</button>
+            <button class="mp-chip" id="chip-arena-backyard" type="button">🏡 Quintal</button>
+            <button class="mp-chip" id="chip-arena-airplane" type="button">✈️ Avião</button>
           </div>
           <button class="mp-action-btn green" id="btn-create-room" type="button">Criar Sala e Gerar Código</button>
 

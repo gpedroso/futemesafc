@@ -170,7 +170,13 @@ class MultiplayerManager {
     activeRooms.sort((a, b) => (b.ts || 0) - (a.ts || 0)).forEach((room) => {
       const item = document.createElement('div');
       item.className = 'public-room-item';
-      const arenaLabel = room.arena === 'beach' ? '🏖️ Praia' : '🏟️ Ginásio';
+      const arenaLabels = {
+        gym: '🏟️ Ginásio',
+        beach: '🏖️ Praia',
+        backyard: '🏡 Quintal',
+        airplane: '✈️ Avião'
+      };
+      const arenaLabel = arenaLabels[room.arena] || '🏟️ Ginásio';
       item.innerHTML = `
         <div class="public-room-meta">
           <strong>${this.escapeHtml(room.hostName)} <span style="color:#fbbf24;">(${room.code})</span></strong>
