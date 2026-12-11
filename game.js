@@ -1977,6 +1977,65 @@ class FutmesaGame {
     createHedgeWall(0, 22.0, 40, 4.2, 2.2);
     createHedgeWall(20.5, 0, 2.2, 4.4, 42);
 
+    // 4b. Muro Marrom em torno da casa e do quintal (com colunas e acabamento superior)
+    const wallCanvas = document.createElement('canvas');
+    wallCanvas.width = 256;
+    wallCanvas.height = 256;
+    const wCtx = wallCanvas.getContext('2d');
+    wCtx.fillStyle = '#6b4226';
+    wCtx.fillRect(0, 0, 256, 256);
+    for (let r = 0; r < 16; r++) {
+      for (let c = 0; c < 8; c++) {
+        const bx = (c * 32 + (r % 2) * 16) % 256;
+        const by = r * 16;
+        const shades = ['#7c4d2b', '#5e381e', '#6f4427', '#875532'];
+        wCtx.fillStyle = shades[(r * 3 + c) % shades.length];
+        wCtx.fillRect(bx + 1, by + 1, 30, 14);
+      }
+    }
+    const brownWallTex = new THREE.CanvasTexture(wallCanvas);
+    brownWallTex.wrapS = THREE.RepeatWrapping;
+    brownWallTex.wrapT = THREE.RepeatWrapping;
+    brownWallTex.repeat.set(14, 3);
+    const brownWallMat = new THREE.MeshStandardMaterial({ map: brownWallTex, roughness: 0.88 });
+    const brownCapMat = new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: 0.78 });
+
+    const createBrownWall = (x, z, w, h, d) => {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), brownWallMat);
+      wall.position.set(x, h / 2, z);
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      this.backyardGroup.add(wall);
+
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.22, d + 0.24), brownCapMat);
+      cap.position.set(x, h + 0.11, z);
+      this.backyardGroup.add(cap);
+    };
+    const createWallPillar = (x, z, h = 5.5) => {
+      const pillarMesh = new THREE.Mesh(new THREE.BoxGeometry(0.95, h, 0.95), brownCapMat);
+      pillarMesh.position.set(x, h / 2, z);
+      pillarMesh.castShadow = true;
+      this.backyardGroup.add(pillarMesh);
+      const topCap = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.2, 1.15), brownCapMat);
+      topCap.position.set(x, h + 0.1, z);
+      this.backyardGroup.add(topCap);
+    };
+
+    // Perímetro completo do muro marrom ao redor da propriedade
+    createBrownWall(-15.5, 2.2, 0.75, 5.2, 43.2);
+    createBrownWall(3.3, -19.2, 38.4, 5.2, 0.75);
+    createBrownWall(22.1, 2.2, 0.75, 5.2, 43.2);
+    createBrownWall(3.3, 23.6, 38.4, 5.2, 0.75);
+
+    for (let z = -19.2; z <= 23.6; z += 7.1) {
+      createWallPillar(-15.5, z);
+      createWallPillar(22.1, z);
+    }
+    for (let x = -8.0; x <= 16.0; x += 7.8) {
+      createWallPillar(x, -19.2);
+      createWallPillar(x, 23.6);
+    }
+
     // Pinheiros ornamentais e arbustos próximos à cerca viva e ao caminho
     const bushDarkMat = new THREE.MeshStandardMaterial({ color: 0x2d5e24, roughness: 0.9 });
     const bushLightMat = new THREE.MeshStandardMaterial({ color: 0x4b7f35, roughness: 0.88 });
