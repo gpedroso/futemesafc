@@ -289,9 +289,9 @@ class FutmesaGame {
         line: 'Gramado verde, cerca viva e varanda de pedra'
       },
       airplane: {
-        loc: 'ALTITUDE DE CRUZEIRO • LITORAL',
+        loc: 'ACIMA DAS NUVENS • ALTITUDE DE CRUZEIRO',
         title: '✈️ Em Cima do Avião',
-        line: 'Sobre a fuselagem em voo sobre a praia e o mar'
+        line: 'No topo do avião branco e vermelho acima das nuvens ao pôr do sol'
       }
     }[arenaType] || {
       loc: 'RIO DE JANEIRO, BRASIL',
@@ -2114,230 +2114,306 @@ class FutmesaGame {
   }
 
   buildAirplaneArena() {
-    // 1. Céu aberto de altitude com sol brilhante
+    // 1. Céu de altitude com pôr do sol dourado à direita e azul profundo no alto (igual às fotos)
     const skyCanvas = document.createElement('canvas');
     skyCanvas.width = 512;
     skyCanvas.height = 256;
     const sCtx = skyCanvas.getContext('2d');
     const skyGrad = sCtx.createLinearGradient(0, 0, 0, 256);
-    skyGrad.addColorStop(0.0, '#0284c7');
-    skyGrad.addColorStop(0.45, '#38bdf8');
-    skyGrad.addColorStop(0.75, '#bae6fd');
-    skyGrad.addColorStop(1.0, '#e0f2fe');
+    skyGrad.addColorStop(0.0, '#0c4a6e');
+    skyGrad.addColorStop(0.32, '#0284c7');
+    skyGrad.addColorStop(0.54, '#38bdf8');
+    skyGrad.addColorStop(0.70, '#fde68a');
+    skyGrad.addColorStop(0.84, '#fb923c');
+    skyGrad.addColorStop(1.0, '#93c5fd');
     sCtx.fillStyle = skyGrad;
     sCtx.fillRect(0, 0, 512, 256);
+
+    // Brilho solar dourado no horizonte direito
+    const glow = sCtx.createRadialGradient(395, 165, 8, 395, 165, 110);
+    glow.addColorStop(0.0, 'rgba(255, 250, 220, 0.95)');
+    glow.addColorStop(0.35, 'rgba(253, 186, 116, 0.55)');
+    glow.addColorStop(1.0, 'rgba(253, 186, 116, 0)');
+    sCtx.fillStyle = glow;
+    sCtx.fillRect(0, 0, 512, 256);
+
+    // Nuvens cirrus esticadas no céu azul
+    sCtx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+    [[80, 62, 70, 8], [210, 48, 95, 9], [340, 74, 85, 8], [450, 54, 60, 7]].forEach(([cx, cy, rx, ry]) => {
+      sCtx.beginPath();
+      sCtx.ellipse(cx, cy, rx, ry, -0.08, 0, Math.PI * 2);
+      sCtx.fill();
+    });
+
     const skyTex = new THREE.CanvasTexture(skyCanvas);
     const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(135, 24, 16),
+      new THREE.SphereGeometry(140, 28, 18),
       new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
     );
     this.airplaneGroup.add(skyDome);
 
     const sunDisc = new THREE.Mesh(
-      new THREE.SphereGeometry(4.5, 16, 16),
-      new THREE.MeshBasicMaterial({ color: 0xfef9c3, fog: false })
+      new THREE.SphereGeometry(5.2, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfffbeb, fog: false })
     );
-    sunDisc.position.set(42, 46, -72);
+    sunDisc.position.set(58, 14, -75);
     this.airplaneGroup.add(sunDisc);
 
-    // 2. Litoral lá embaixo (Areia clara à esquerda, mar turquesa -> azul profundo à direita, como na foto)
-    const coastCanvas = document.createElement('canvas');
-    coastCanvas.width = 512;
-    coastCanvas.height = 512;
-    const cCtx = coastCanvas.getContext('2d');
-
-    const coastGrad = cCtx.createLinearGradient(0, 0, 512, 0);
-    coastGrad.addColorStop(0.0, '#efe1cf');
-    coastGrad.addColorStop(0.32, '#e6cfb6');
-    coastGrad.addColorStop(0.36, '#ffffff');
-    coastGrad.addColorStop(0.40, '#2dd4bf');
-    coastGrad.addColorStop(0.55, '#0891b2');
-    coastGrad.addColorStop(0.78, '#0369a1');
-    coastGrad.addColorStop(1.0, '#0c4a6e');
-    cCtx.fillStyle = coastGrad;
-    cCtx.fillRect(0, 0, 512, 512);
-
-    // Espuma e brilho do sol na água
-    for (let i = 0; i < 4200; i++) {
-      const rx = (i * 89) % 512;
-      const ry = (i * 173) % 512;
-      if (rx > 175 && rx < 205) {
-        cCtx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-        cCtx.fillRect(rx, ry, 5, 3);
-      } else if (rx >= 205) {
-        cCtx.fillStyle = (i % 5 === 0) ? 'rgba(255, 255, 255, 0.32)' : 'rgba(186, 230, 253, 0.14)';
-        cCtx.fillRect(rx, ry, 3, 2);
-      }
+    // 2. Tapete contínuo de nuvens brancas/douradas abaixo do avião
+    const cloudFloorCanvas = document.createElement('canvas');
+    cloudFloorCanvas.width = 512;
+    cloudFloorCanvas.height = 512;
+    const cfCtx = cloudFloorCanvas.getContext('2d');
+    cfCtx.fillStyle = '#60a5fa';
+    cfCtx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 420; i++) {
+      const cx = (i * 97) % 512;
+      const cy = (i * 151) % 512;
+      const rad = 18 + (i % 26);
+      const cg = cfCtx.createRadialGradient(cx, cy, 2, cx, cy, rad);
+      cg.addColorStop(0.0, i % 5 === 0 ? 'rgba(255, 243, 224, 0.92)' : 'rgba(255, 255, 255, 0.92)');
+      cg.addColorStop(0.6, 'rgba(226, 232, 240, 0.55)');
+      cg.addColorStop(1.0, 'rgba(147, 197, 253, 0)');
+      cfCtx.fillStyle = cg;
+      cfCtx.beginPath();
+      cfCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+      cfCtx.fill();
     }
-
-    this.airplaneSeaTex = new THREE.CanvasTexture(coastCanvas);
-    this.airplaneSeaTex.wrapS = THREE.ClampToEdgeWrapping;
+    this.airplaneSeaTex = new THREE.CanvasTexture(cloudFloorCanvas);
+    this.airplaneSeaTex.wrapS = THREE.RepeatWrapping;
     this.airplaneSeaTex.wrapT = THREE.RepeatWrapping;
-    this.airplaneSeaTex.repeat.set(1, 5);
+    this.airplaneSeaTex.repeat.set(4, 5);
 
-    const seaBelow = new THREE.Mesh(
-      new THREE.PlaneGeometry(240, 260),
+    const cloudFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(260, 280),
       new THREE.MeshBasicMaterial({ map: this.airplaneSeaTex })
     );
-    seaBelow.rotation.x = -Math.PI / 2;
-    seaBelow.position.set(14, -32, 0);
-    this.airplaneGroup.add(seaBelow);
+    cloudFloor.rotation.x = -Math.PI / 2;
+    cloudFloor.position.set(0, -18, 0);
+    this.airplaneGroup.add(cloudFloor);
 
-    // 3. Nuvens baixas passando abaixo do avião
+    // 3. Bancos de nuvens 3D passando abaixo das asas
     this.airplaneClouds = [];
-    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 });
-    for (let i = 0; i < 14; i++) {
+    const puffWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.95, metalness: 0.0 });
+    const puffWarmMat = new THREE.MeshStandardMaterial({ color: 0xffedd5, roughness: 0.95, metalness: 0.0 });
+    for (let i = 0; i < 22; i++) {
       const cg = new THREE.Group();
-      for (let p = 0; p < 3; p++) {
-        const puff = new THREE.Mesh(new THREE.SphereGeometry(2.8 + (p % 2), 10, 8), cloudMat);
-        puff.scale.set(1.6, 0.45, 1.2);
-        puff.position.set((p - 1) * 2.6, 0, (p % 2) * 1.1);
+      const mat = i % 3 === 0 ? puffWarmMat : puffWhiteMat;
+      for (let p = 0; p < 4; p++) {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(3.2 + (p % 2) * 1.4, 10, 8), mat);
+        puff.scale.set(1.7, 0.52, 1.3);
+        puff.position.set((p - 1.5) * 2.8, (p % 2) * 0.4, (p % 3) * 1.2);
         cg.add(puff);
       }
       cg.position.set(
-        ((i % 2 === 0 ? -1 : 1) * (18 + (i * 5) % 36)),
-        -12 - (i % 4) * 3.5,
-        -75 + i * 12
+        ((i % 2 === 0 ? -1 : 1) * (12 + (i * 7) % 44)),
+        -8.5 - (i % 4) * 2.2,
+        -95 + i * 9
       );
       this.airplaneGroup.add(cg);
       this.airplaneClouds.push(cg);
     }
 
-    // 4. Avião Comercial Gigante (Quadrimotor Branco com Cauda Roxa, parte circulada como arena)
+    // 4. Avião Comercial Branco e Vermelho (Bimotor fiel às imagens de referência)
     const plane = new THREE.Group();
-    const fuselageWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.15 });
-    const deckMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55, metalness: 0.08 });
-    const wingMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.2 });
-    const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.5 });
-    const tailPurpleMat = new THREE.MeshStandardMaterial({ color: 0x6d5cae, roughness: 0.4, metalness: 0.15 });
 
-    // Fuselagem principal cilíndrica posicionada de modo que o topo (y = 0) sustente a mesa e jogadores
+    // Textura metálica branca com painéis e rebites no dorso da fuselagem (fiel à 2ª imagem)
+    const hullCanvas = document.createElement('canvas');
+    hullCanvas.width = 512;
+    hullCanvas.height = 512;
+    const hCtx = hullCanvas.getContext('2d');
+    hCtx.fillStyle = '#f8fafc';
+    hCtx.fillRect(0, 0, 512, 512);
+    hCtx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+    hCtx.lineWidth = 2;
+    for (let x = 0; x <= 512; x += 64) {
+      hCtx.beginPath(); hCtx.moveTo(x, 0); hCtx.lineTo(x, 512); hCtx.stroke();
+    }
+    for (let y = 0; y <= 512; y += 64) {
+      hCtx.beginPath(); hCtx.moveTo(0, y); hCtx.lineTo(512, y); hCtx.stroke();
+    }
+    hCtx.fillStyle = 'rgba(100, 116, 139, 0.35)';
+    for (let x = 8; x < 512; x += 16) {
+      for (let y = 8; y < 512; y += 64) {
+        hCtx.fillRect(x, y + 3, 2, 2);
+        hCtx.fillRect(x, y + 57, 2, 2);
+      }
+    }
+    const hullTex = new THREE.CanvasTexture(hullCanvas);
+    hullTex.wrapS = THREE.RepeatWrapping;
+    hullTex.wrapT = THREE.RepeatWrapping;
+    hullTex.repeat.set(3, 5);
+
+    const fuselageMat = new THREE.MeshStandardMaterial({ map: hullTex, color: 0xffffff, roughness: 0.28, metalness: 0.18 });
+    const wingMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.32, metalness: 0.25 });
+    const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.55 });
+    const redLiveryMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.32, metalness: 0.12 });
+    const mountBlackMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.45, metalness: 0.65 });
+
+    // Fuselagem principal curva branca (topo alinhado logo abaixo de y = 0)
     const fuselageBody = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.4, 4.4, 34, 28),
-      fuselageWhite
+      new THREE.CylinderGeometry(4.8, 4.8, 34, 32),
+      fuselageMat
     );
     fuselageBody.rotation.x = Math.PI / 2;
-    fuselageBody.scale.set(1.38, 1.0, 0.92);
-    fuselageBody.position.set(0, -3.95, 0);
+    fuselageBody.scale.set(1.28, 1.0, 0.92);
+    fuselageBody.position.set(0, -4.35, 0);
     fuselageBody.receiveShadow = true;
     plane.add(fuselageBody);
 
-    // Convés superior plano integrado ao topo da fuselagem e raiz das asas (área segura para jogar)
+    // Convés/dorso superior integrado com painéis e rebites para movimentação segura dos jogadores
     const upperDeck = new THREE.Mesh(
-      new THREE.BoxGeometry(10.6, 0.18, 25.0),
-      deckMat
+      new THREE.BoxGeometry(8.6, 0.16, 24.5),
+      fuselageMat
     );
-    upperDeck.position.set(0, -0.09, 0);
+    upperDeck.position.set(0, -0.08, 0);
     upperDeck.receiveShadow = true;
     plane.add(upperDeck);
 
-    // Marcações de segurança/pista no topo da fuselagem ao redor da mesa
-    const planeLineMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.8 });
-    const addDeckLine = (w, h, x, z) => {
-      const l = new THREE.Mesh(new THREE.PlaneGeometry(w, h), planeLineMat);
-      l.rotation.x = -Math.PI / 2;
-      l.position.set(x, 0.01, z);
-      plane.add(l);
-    };
-    addDeckLine(9.6, 0.1, 0, -11.2);
-    addDeckLine(9.6, 0.1, 0, 11.2);
-    addDeckLine(0.1, 22.4, -4.8, 0);
-    addDeckLine(0.1, 22.4, 4.8, 0);
+    // Bases metálicas pretas parafusadas no dorso da fuselagem (como na 2ª imagem)
+    [-2.1, 2.1].forEach((bx) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 3.6), mountBlackMat);
+      rail.position.set(bx, 0.04, 0);
+      plane.add(rail);
+    });
 
-    // Nariz e Cockpit à frente (-Z)
+    // Nariz arredondado e Cockpit com janelas angulares (fiel às fotos)
     const noseCone = new THREE.Mesh(
-      new THREE.SphereGeometry(4.35, 24, 16),
-      fuselageWhite
+      new THREE.SphereGeometry(4.75, 28, 18),
+      fuselageMat
     );
-    noseCone.scale.set(1.38, 0.92, 1.95);
-    noseCone.position.set(0, -3.95, -17.0);
+    noseCone.scale.set(1.28, 0.92, 1.85);
+    noseCone.position.set(0, -4.35, -17.0);
     plane.add(noseCone);
 
-    const cockpitGlass = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.2, 3.6, 0.9, 18, 1, false, -Math.PI * 0.36, Math.PI * 0.72),
-      darkTrimMat
-    );
-    cockpitGlass.rotation.y = Math.PI;
-    cockpitGlass.scale.set(1.25, 1, 1.3);
-    cockpitGlass.position.set(0, -1.65, -21.0);
-    plane.add(cockpitGlass);
+    // 4 janelas angulares do cockpit no nariz
+    [[-1.65, -22.2, 0.36], [-0.58, -22.8, 0.12], [0.58, -22.8, -0.12], [1.65, -22.2, -0.36]].forEach(([wx, wz, ry]) => {
+      const cWin = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 0.18), darkTrimMat);
+      cWin.position.set(wx, -1.95, wz);
+      cWin.rotation.y = ry;
+      cWin.rotation.x = -0.32;
+      plane.add(cWin);
+    });
 
-    // Fileiras de janelinhas laterais da fuselagem
-    for (let z = -14; z <= 14; z += 1.35) {
-      [-5.85, 5.85].forEach((wx) => {
-        const win = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.38, 0.55), darkTrimMat);
-        win.position.set(wx, -1.9, z);
+    // Faixa vermelha diagonal na parte inferior dianteira + porta da aeronave
+    [-1, 1].forEach((side) => {
+      const redStripe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 11.5), redLiveryMat);
+      redStripe.position.set(side * 5.95, -4.2, -11.5);
+      redStripe.rotation.x = -0.14;
+      plane.add(redStripe);
+
+      // Porta dianteira com contorno cinza
+      const doorFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 2.3, 1.25),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4 })
+      );
+      doorFrame.position.set(side * 6.08, -2.5, -12.6);
+      plane.add(doorFrame);
+    });
+
+    // Fileiras de janelinhas ovais pretas ao longo da fuselagem
+    for (let z = -10.5; z <= 13.5; z += 1.15) {
+      [-6.05, 6.05].forEach((wx) => {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.46, 0.34), darkTrimMat);
+        win.position.set(wx, -2.15, z);
         plane.add(win);
       });
     }
 
-    // Cone traseiro da fuselagem (+Z)
+    // Cone traseiro da fuselagem (+Z) com faixa vermelha curva na base da cauda
     const tailCone = new THREE.Mesh(
-      new THREE.ConeGeometry(4.3, 12.5, 24),
-      fuselageWhite
+      new THREE.ConeGeometry(4.7, 13.0, 28),
+      fuselageMat
     );
     tailCone.rotation.x = Math.PI / 2;
-    tailCone.scale.set(1.35, 1.0, 0.9);
-    tailCone.position.set(0, -3.7, 23.0);
+    tailCone.scale.set(1.28, 1.0, 0.92);
+    tailCone.position.set(0, -4.05, 23.5);
     plane.add(tailCone);
 
-    // Leme vertical roxo/azul-violeta na cauda (fiel à foto)
+    const tailCollarRed = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.4, 4.1, 3.2, 24),
+      redLiveryMat
+    );
+    tailCollarRed.rotation.x = Math.PI / 2;
+    tailCollarRed.scale.set(1.26, 1.0, 0.92);
+    tailCollarRed.position.set(0, -3.6, 19.6);
+    plane.add(tailCollarRed);
+
+    // Leme vertical vermelho vibrante com borda branca frontal (igual às imagens)
     const tailFinShape = new THREE.Shape();
     tailFinShape.moveTo(0, 0);
-    tailFinShape.lineTo(6.5, 0);
-    tailFinShape.lineTo(8.5, 7.2);
-    tailFinShape.lineTo(5.6, 7.2);
+    tailFinShape.lineTo(7.2, 0);
+    tailFinShape.lineTo(9.8, 8.6);
+    tailFinShape.lineTo(6.6, 8.6);
     tailFinShape.closePath();
     const tailFin = new THREE.Mesh(
-      new THREE.ExtrudeGeometry(tailFinShape, { depth: 0.45, bevelEnabled: false }),
-      tailPurpleMat
+      new THREE.ExtrudeGeometry(tailFinShape, { depth: 0.48, bevelEnabled: false }),
+      redLiveryMat
     );
     tailFin.rotation.y = -Math.PI / 2;
-    tailFin.position.set(0.22, -1.8, 19.2);
+    tailFin.position.set(0.24, -1.5, 19.0);
     plane.add(tailFin);
+
+    const tailLeadingWhite = new THREE.Mesh(new THREE.BoxGeometry(0.54, 9.2, 0.75), wingMat);
+    tailLeadingWhite.position.set(0, 2.7, 22.3);
+    tailLeadingWhite.rotation.x = 0.29;
+    plane.add(tailLeadingWhite);
 
     // Estabilizadores horizontais da cauda
     [-1, 1].forEach((side) => {
-      const hStab = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.25, 3.8), wingMat);
-      hStab.position.set(side * 5.2, -2.5, 22.2);
+      const hStab = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.28, 3.8), wingMat);
+      hStab.position.set(side * 5.6, -2.5, 22.8);
       hStab.rotation.y = side * -0.38;
       plane.add(hStab);
     });
 
-    // Asas Principais Enflechadas (esquerda e direita) + 4 Turbinas (2 de cada lado)
+    // Asas Principais Enflechadas (Bimotor — 1 grande turbina de cada lado, igual às fotos)
     [-1, 1].forEach((side) => {
-      const wingRoot = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.45, 13.5), wingMat);
-      wingRoot.position.set(side * 6.5, -0.38, 1.2);
+      const wingRoot = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.48, 12.2), wingMat);
+      wingRoot.position.set(side * 6.8, -1.65, 1.2);
+      wingRoot.rotation.z = side * 0.04;
       wingRoot.receiveShadow = true;
       plane.add(wingRoot);
 
-      const outerWing = new THREE.Mesh(new THREE.BoxGeometry(20.5, 0.42, 6.2), wingMat);
-      outerWing.position.set(side * 18.0, -0.55, 4.8);
-      outerWing.rotation.y = side * -0.44;
-      outerWing.rotation.z = side * 0.04;
+      const outerWing = new THREE.Mesh(new THREE.BoxGeometry(22.0, 0.42, 6.4), wingMat);
+      outerWing.position.set(side * 19.2, -1.15, 4.8);
+      outerWing.rotation.y = side * -0.42;
+      outerWing.rotation.z = side * 0.06;
       plane.add(outerWing);
 
-      // Winglet na ponta da asa
-      const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.2, 2.0), tailPurpleMat);
-      winglet.position.set(side * 27.6, 0.5, 9.2);
-      winglet.rotation.z = side * -0.25;
+      // Winglet branco na ponta da asa
+      const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.2, 2.0), wingMat);
+      winglet.position.set(side * 29.2, 0.3, 9.2);
+      winglet.rotation.z = side * -0.22;
       plane.add(winglet);
 
-      // 2 Turbinas sob cada asa (quadrimotor)
-      [
-        [side * 11.8, -1.65, -0.2],
-        [side * 19.2, -1.55, 3.2]
-      ].forEach(([ex, ey, ez]) => {
-        const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.92, 4.2, 16), fuselageWhite);
-        nacelle.rotation.x = Math.PI / 2;
-        nacelle.position.set(ex, ey, ez);
-        plane.add(nacelle);
+      // Grande Turbina Bimotor sob a asa (com entrada escura e spinner central)
+      const ex = side * 12.2;
+      const ey = -2.35;
+      const ez = -1.6;
 
-        const intake = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.25, 16), darkTrimMat);
-        intake.rotation.x = Math.PI / 2;
-        intake.position.set(ex, ey, ez - 2.05);
-        plane.add(intake);
-      });
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.6, 3.2), wingMat);
+      pylon.position.set(ex, -1.65, ez + 0.5);
+      plane.add(pylon);
+
+      const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 1.92, 5.4, 24), fuselageMat);
+      nacelle.rotation.x = Math.PI / 2;
+      nacelle.position.set(ex, ey, ez);
+      plane.add(nacelle);
+
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(2.02, 0.2, 12, 24), wingMat);
+      lip.position.set(ex, ey, ez - 2.65);
+      plane.add(lip);
+
+      const intake = new THREE.Mesh(new THREE.CylinderGeometry(1.92, 1.92, 0.4, 24), darkTrimMat);
+      intake.rotation.x = Math.PI / 2;
+      intake.position.set(ex, ey, ez - 2.45);
+      plane.add(intake);
+
+      const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.9, 16), darkTrimMat);
+      spinner.rotation.x = -Math.PI / 2;
+      spinner.position.set(ex, ey, ez - 2.65);
+      plane.add(spinner);
     });
 
     this.airplaneGroup.add(plane);
@@ -2345,13 +2421,13 @@ class FutmesaGame {
 
   updateAirplane(dt, time) {
     if (this.airplaneSeaTex) {
-      this.airplaneSeaTex.offset.y = (time * 0.14) % 1;
+      this.airplaneSeaTex.offset.y = (time * 0.12) % 1;
     }
     for (let i = 0; i < this.airplaneClouds.length; i++) {
       const c = this.airplaneClouds[i];
-      c.position.z += dt * 18;
-      if (c.position.z > 90) {
-        c.position.z = -90;
+      c.position.z += dt * 20;
+      if (c.position.z > 100) {
+        c.position.z = -100;
       }
     }
   }
