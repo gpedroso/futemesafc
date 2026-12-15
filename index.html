@@ -1028,6 +1028,14 @@
     #mobile-controls.visible {
       display: block;
     }
+    #mobile-controls.swapped #joystick-zone {
+      left: auto;
+      right: max(18px, env(safe-area-inset-right));
+    }
+    #mobile-controls.swapped .touch-actions {
+      right: auto;
+      left: max(18px, env(safe-area-inset-left));
+    }
     #joystick-zone {
       position: absolute;
       left: max(18px, env(safe-area-inset-left));
@@ -1649,27 +1657,43 @@
         </div>
       </div>
 
-      <div class="settings-section-title" style="margin-top: 4px;">⌨️ Teclas de Ação</div>
-      <div class="settings-row">
-        <div>
-          <div class="settings-label">🚀 Sacar</div>
-          <div class="settings-sub">Executar o saque</div>
+      <div id="settings-desktop-keys">
+        <div class="settings-section-title" style="margin-top: 4px;">⌨️ Teclas de Ação</div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-label">🚀 Sacar</div>
+            <div class="settings-sub">Executar o saque</div>
+          </div>
+          <button class="keybind-btn" id="btn-bind-serve" type="button">F</button>
         </div>
-        <button class="keybind-btn" id="btn-bind-serve" type="button">F</button>
+        <div class="settings-row">
+          <div>
+            <div class="settings-label">⚽ Ajeitar</div>
+            <div class="settings-sub">Dominar/ajeitar a bola no ar</div>
+          </div>
+          <button class="keybind-btn" id="btn-bind-control" type="button">Z</button>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-label">🎯 Chutar</div>
+            <div class="settings-sub">Chutar com força para a mesa</div>
+          </div>
+          <button class="keybind-btn" id="btn-bind-kick" type="button">X</button>
+        </div>
       </div>
-      <div class="settings-row">
-        <div>
-          <div class="settings-label">⚽ Ajeitar</div>
-          <div class="settings-sub">Dominar/ajeitar a bola no ar</div>
+
+      <div id="settings-mobile-layout" style="display: none;">
+        <div class="settings-section-title" style="margin-top: 4px;">📱 Controles no Celular</div>
+        <div class="settings-row" style="flex-direction: column; align-items: stretch; gap: 10px;">
+          <div>
+            <div class="settings-label">Lado dos Botões</div>
+            <div class="settings-sub">Escolha de qual lado ficam os botões de ação e o joystick</div>
+          </div>
+          <div class="mp-btn-row" style="justify-content: center;">
+            <button class="mp-chip selected" id="btn-mobile-side-right" type="button">👉 Botões à Direita</button>
+            <button class="mp-chip" id="btn-mobile-side-left" type="button">👈 Botões à Esquerda</button>
+          </div>
         </div>
-        <button class="keybind-btn" id="btn-bind-control" type="button">Z</button>
-      </div>
-      <div class="settings-row">
-        <div>
-          <div class="settings-label">🎯 Chutar</div>
-          <div class="settings-sub">Chutar com força para a mesa</div>
-        </div>
-        <button class="keybind-btn" id="btn-bind-kick" type="button">X</button>
       </div>
 
       <div class="mp-status-text" id="settings-status-text" style="min-height: 18px; text-align: center;"></div>

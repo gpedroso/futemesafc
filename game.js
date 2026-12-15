@@ -194,6 +194,7 @@ class FutmesaGame {
     this.defaultSettings = {
       soundEnabled: true,
       soundVolume: 100,
+      mobileButtonsSide: 'right',
       keybinds: {
         serve: 'KeyF',
         control: 'KeyZ',
@@ -5337,6 +5338,7 @@ class FutmesaGame {
     const base = {
       soundEnabled: this.defaultSettings.soundEnabled,
       soundVolume: this.defaultSettings.soundVolume,
+      mobileButtonsSide: this.defaultSettings.mobileButtonsSide,
       keybinds: { ...this.defaultSettings.keybinds }
     };
     try {
@@ -5346,6 +5348,9 @@ class FutmesaGame {
       if (typeof parsed.soundEnabled === 'boolean') base.soundEnabled = parsed.soundEnabled;
       if (typeof parsed.soundVolume === 'number') {
         base.soundVolume = Math.max(0, Math.min(100, Math.round(parsed.soundVolume)));
+      }
+      if (parsed.mobileButtonsSide === 'left' || parsed.mobileButtonsSide === 'right') {
+        base.mobileButtonsSide = parsed.mobileButtonsSide;
       }
       if (parsed.keybinds && typeof parsed.keybinds === 'object') {
         ['serve', 'control', 'kick'].forEach((action) => {
@@ -5401,6 +5406,20 @@ class FutmesaGame {
     if (slider) slider.value = String(this.settings.soundVolume);
     if (volLabel) volLabel.innerText = `${this.settings.soundVolume}%`;
 
+    const desktopKeysSection = document.getElementById('settings-desktop-keys');
+    const mobileLayoutSection = document.getElementById('settings-mobile-layout');
+    if (desktopKeysSection) desktopKeysSection.style.display = this.isTouchDevice ? 'none' : 'block';
+    if (mobileLayoutSection) mobileLayoutSection.style.display = this.isTouchDevice ? 'block' : 'none';
+
+    const mobileControls = document.getElementById('mobile-controls');
+    if (mobileControls) {
+      mobileControls.classList.toggle('swapped', this.settings.mobileButtonsSide === 'left');
+    }
+    const btnSideRight = document.getElementById('btn-mobile-side-right');
+    const btnSideLeft = document.getElementById('btn-mobile-side-left');
+    if (btnSideRight) btnSideRight.classList.toggle('selected', this.settings.mobileButtonsSide !== 'left');
+    if (btnSideLeft) btnSideLeft.classList.toggle('selected', this.settings.mobileButtonsSide === 'left');
+
     const actions = [
       { action: 'serve', btnId: 'btn-bind-serve', hudId: 'hud-key-serve', hintId: 'hint-key-serve' },
       { action: 'control', btnId: 'btn-bind-control', hudId: 'hud-key-control', hintId: 'hint-key-control' },
@@ -5444,6 +5463,7 @@ class FutmesaGame {
     this.settings = {
       soundEnabled: this.defaultSettings.soundEnabled,
       soundVolume: this.defaultSettings.soundVolume,
+      mobileButtonsSide: this.defaultSettings.mobileButtonsSide,
       keybinds: { ...this.defaultSettings.keybinds }
     };
     this.listeningKeyAction = null;
@@ -5536,6 +5556,27 @@ class FutmesaGame {
       btnTestSound.addEventListener('click', () => {
         sounds.init();
         sounds.playKick();
+      });
+    }
+
+    const btnSideRight = document.getElementById('btn-mobile-side-right');
+    const btnSideLeft = document.getElementById('btn-mobile-side-left');
+    if (btnSideRight) {
+      btnSideRight.addEventListener('click', () => {
+        this.settings.mobileButtonsSide = 'right';
+        this.saveSettings();
+        this.applySettingsToGame();
+        const st = document.getElementById('settings-status-text');
+        if (st) st.innerText = '👉 Botões posicionados à direita e joystick à esquerda.';
+      });
+    }
+    if (btnSideLeft) {
+      btnSideLeft.addEventListener('click', () => {
+        this.settings.mobileButtonsSide = 'left';
+        this.saveSettings();
+        this.applySettingsToGame();
+        const st = document.getElementById('settings-status-text');
+        if (st) st.innerText = '👈 Botões posicionados à esquerda e joystick à direita.';
       });
     }
 
