@@ -10,18 +10,40 @@
 class SoundManager {
   constructor() {
     this.ctx = null;
+    this.masterGain = null;
+    this.muted = false;
+    this.volume = 1.0;
   }
   init() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.muted ? 0 : this.volume;
+      this.masterGain.connect(this.ctx.destination);
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
   }
+  updateMasterGain() {
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime);
+    }
+  }
+  setMuted(muted) {
+    this.muted = Boolean(muted);
+    this.updateMasterGain();
+  }
+  setVolume(vol) {
+    this.volume = Math.max(0, Math.min(1, Number(vol)));
+    this.updateMasterGain();
+  }
+  getOutputNode() {
+    return this.masterGain || (this.ctx && this.ctx.destination);
+  }
   playKick() {
-    if (!this.ctx) return;
+    if (!this.ctx || this.muted || this.volume <= 0) return;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'triangle';
@@ -30,12 +52,12 @@ class SoundManager {
     gain.gain.setValueAtTime(0.85, this.ctx.currentTime);
     gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.16);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.getOutputNode());
     osc.start();
     osc.stop(this.ctx.currentTime + 0.16);
   }
   playControl() {
-    if (!this.ctx) return;
+    if (!this.ctx || this.muted || this.volume <= 0) return;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'sine';
@@ -44,12 +66,12 @@ class SoundManager {
     gain.gain.setValueAtTime(0.75, this.ctx.currentTime);
     gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.14);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.getOutputNode());
     osc.start();
     osc.stop(this.ctx.currentTime + 0.14);
   }
   playTableBounce() {
-    if (!this.ctx) return;
+    if (!this.ctx || this.muted || this.volume <= 0) return;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'square';
@@ -58,12 +80,12 @@ class SoundManager {
     gain.gain.setValueAtTime(0.35, this.ctx.currentTime);
     gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.09);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.getOutputNode());
     osc.start();
     osc.stop(this.ctx.currentTime + 0.09);
   }
   playWhistle() {
-    if (!this.ctx) return;
+    if (!this.ctx || this.muted || this.volume <= 0) return;
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -74,12 +96,12 @@ class SoundManager {
     gain.gain.setValueAtTime(0.4, t);
     gain.gain.linearRampToValueAtTime(0.01, t + 0.32);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.getOutputNode());
     osc.start();
     osc.stop(t + 0.32);
   }
   playPointCheer() {
-    if (!this.ctx) return;
+    if (!this.ctx || this.muted || this.volume <= 0) return;
     const t = this.ctx.currentTime;
     [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
       const osc = this.ctx.createOscillator();
@@ -89,7 +111,7 @@ class SoundManager {
       gain.gain.setValueAtTime(0.24, t + i * 0.08);
       gain.gain.linearRampToValueAtTime(0.01, t + i * 0.08 + 0.25);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.getOutputNode());
       osc.start(t + i * 0.08);
       osc.stop(t + i * 0.08 + 0.25);
     });
@@ -168,6 +190,19 @@ class FutmesaGame {
     this.crowdMembers = [];
     this.celebrationIntensity = 0;
     this.arena = 'gym';
+    this.settingsStorageKey = 'futmesa_settings_v1';
+    this.defaultSettings = {
+      soundEnabled: true,
+      soundVolume: 100,
+      keybinds: {
+        serve: 'KeyF',
+        control: 'KeyZ',
+        kick: 'KeyX'
+      }
+    };
+    this.settings = this.loadSettings();
+    this.listeningKeyAction = null;
+    this.settingsPausedGame = false;
     this.beachAnimatedWaves = [];
     this.beachWalkers = [];
     this.oceanTex = null;
@@ -204,6 +239,8 @@ class FutmesaGame {
     this.setArena('gym');
     this.resetRound('player');
     this.initAccountSystem();
+    this.applySettingsToGame();
+    this.setupSettingsEvents();
     this.animate = this.animate.bind(this);
     requestAnimationFrame(this.animate);
   }
@@ -3487,13 +3524,32 @@ class FutmesaGame {
     });
 
     window.addEventListener('keydown', (e) => {
+      if (this.listeningKeyAction) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.code === 'Escape') {
+          this.listeningKeyAction = null;
+          this.applySettingsToGame();
+          return;
+        }
+        if (e.code === 'KeyP') {
+          const st = document.getElementById('settings-status-text');
+          if (st) st.innerText = '⚠️ A tecla [P] é reservada para Pausar.';
+          return;
+        }
+        this.assignKeybind(this.listeningKeyAction, e.code);
+        return;
+      }
+
       if (e.code === 'KeyP') {
         const startOverlay = document.getElementById('start-overlay');
         const diffOverlay = document.getElementById('difficulty-overlay');
         const arenaOverlay = document.getElementById('arena-overlay');
+        const settingsOverlay = document.getElementById('settings-overlay');
         const inMenu = (startOverlay && startOverlay.style.display !== 'none') ||
           (diffOverlay && diffOverlay.style.display === 'flex') ||
-          (arenaOverlay && arenaOverlay.style.display === 'flex');
+          (arenaOverlay && arenaOverlay.style.display === 'flex') ||
+          (settingsOverlay && settingsOverlay.style.display === 'flex');
         if (!inMenu) {
           if (this.isPaused) this.resumeGame();
           else this.pauseGame();
@@ -3504,16 +3560,16 @@ class FutmesaGame {
       if (this.isPaused) return;
       this.keys[e.code] = true;
 
-      if (e.code === 'KeyF') {
+      if (e.code === this.settings.keybinds.serve) {
         this.handleServeAction();
       }
 
-      if (e.code === 'KeyZ') {
+      if (e.code === this.settings.keybinds.control) {
         this.controlBufferedTime = 0.75;
         this.tryExecuteControl();
       }
 
-      if (e.code === 'KeyX') {
+      if (e.code === this.settings.keybinds.kick) {
         this.handlePlayerAction('kick');
       }
     });
@@ -5274,6 +5330,229 @@ class FutmesaGame {
     } else if (this.canvas.requestPointerLock) {
       this.canvas.requestPointerLock();
     }
+  }
+
+  // --- CONFIGURAÇÕES DE SOM E TECLAS ---
+  loadSettings() {
+    const base = {
+      soundEnabled: this.defaultSettings.soundEnabled,
+      soundVolume: this.defaultSettings.soundVolume,
+      keybinds: { ...this.defaultSettings.keybinds }
+    };
+    try {
+      const raw = localStorage.getItem(this.settingsStorageKey);
+      if (!raw) return base;
+      const parsed = JSON.parse(raw);
+      if (typeof parsed.soundEnabled === 'boolean') base.soundEnabled = parsed.soundEnabled;
+      if (typeof parsed.soundVolume === 'number') {
+        base.soundVolume = Math.max(0, Math.min(100, Math.round(parsed.soundVolume)));
+      }
+      if (parsed.keybinds && typeof parsed.keybinds === 'object') {
+        ['serve', 'control', 'kick'].forEach((action) => {
+          if (typeof parsed.keybinds[action] === 'string' && parsed.keybinds[action]) {
+            base.keybinds[action] = parsed.keybinds[action];
+          }
+        });
+      }
+    } catch (_) {}
+    return base;
+  }
+
+  saveSettings() {
+    try {
+      localStorage.setItem(this.settingsStorageKey, JSON.stringify(this.settings));
+    } catch (_) {}
+  }
+
+  formatKeyCode(code) {
+    if (!code) return '?';
+    if (code.startsWith('Key')) return code.slice(3).toUpperCase();
+    if (code.startsWith('Digit')) return code.slice(5);
+    if (code.startsWith('Numpad')) return 'NUM ' + code.slice(6);
+    const map = {
+      Space: 'ESPAÇO',
+      Enter: 'ENTER',
+      ShiftLeft: 'SHIFT',
+      ShiftRight: 'SHIFT',
+      ControlLeft: 'CTRL',
+      ControlRight: 'CTRL',
+      AltLeft: 'ALT',
+      Tab: 'TAB',
+      ArrowUp: '↑',
+      ArrowDown: '↓',
+      ArrowLeft: '←',
+      ArrowRight: '→'
+    };
+    return map[code] || code.toUpperCase();
+  }
+
+  applySettingsToGame() {
+    sounds.setMuted(!this.settings.soundEnabled);
+    sounds.setVolume(this.settings.soundVolume / 100);
+
+    const toggleBtn = document.getElementById('btn-toggle-sound');
+    if (toggleBtn) {
+      toggleBtn.innerText = this.settings.soundEnabled ? '🔊 Ligado' : '🔇 Mudo';
+      toggleBtn.classList.toggle('selected', this.settings.soundEnabled);
+    }
+
+    const slider = document.getElementById('settings-volume-slider');
+    const volLabel = document.getElementById('settings-volume-label');
+    if (slider) slider.value = String(this.settings.soundVolume);
+    if (volLabel) volLabel.innerText = `${this.settings.soundVolume}%`;
+
+    const actions = [
+      { action: 'serve', btnId: 'btn-bind-serve', hudId: 'hud-key-serve', hintId: 'hint-key-serve' },
+      { action: 'control', btnId: 'btn-bind-control', hudId: 'hud-key-control', hintId: 'hint-key-control' },
+      { action: 'kick', btnId: 'btn-bind-kick', hudId: 'hud-key-kick', hintId: 'hint-key-kick' }
+    ];
+    actions.forEach(({ action, btnId, hudId, hintId }) => {
+      const label = this.formatKeyCode(this.settings.keybinds[action]);
+      const btn = document.getElementById(btnId);
+      if (btn) {
+        const isListening = this.listeningKeyAction === action;
+        btn.classList.toggle('listening', isListening);
+        btn.innerText = isListening ? 'Pressione...' : label;
+      }
+      const hudEl = document.getElementById(hudId);
+      if (hudEl) hudEl.innerText = label;
+      const hintEl = document.getElementById(hintId);
+      if (hintEl) hintEl.innerText = `Tecla [${label}]`;
+    });
+  }
+
+  assignKeybind(action, newCode) {
+    const previousCode = this.settings.keybinds[action];
+    const otherAction = ['serve', 'control', 'kick'].find(
+      (a) => a !== action && this.settings.keybinds[a] === newCode
+    );
+    if (otherAction) {
+      this.settings.keybinds[otherAction] = previousCode;
+    }
+    this.settings.keybinds[action] = newCode;
+    this.listeningKeyAction = null;
+    this.saveSettings();
+    this.applySettingsToGame();
+    const st = document.getElementById('settings-status-text');
+    if (st) {
+      const names = { serve: 'Sacar', control: 'Ajeitar', kick: 'Chutar' };
+      st.innerText = `✅ ${names[action]} alterado para [${this.formatKeyCode(newCode)}]`;
+    }
+  }
+
+  resetDefaultSettings() {
+    this.settings = {
+      soundEnabled: this.defaultSettings.soundEnabled,
+      soundVolume: this.defaultSettings.soundVolume,
+      keybinds: { ...this.defaultSettings.keybinds }
+    };
+    this.listeningKeyAction = null;
+    this.saveSettings();
+    this.applySettingsToGame();
+    const st = document.getElementById('settings-status-text');
+    if (st) st.innerText = '↺ Configurações restauradas para o padrão.';
+  }
+
+  openSettings() {
+    sounds.init();
+    this.listeningKeyAction = null;
+    if (!this.isPaused && this.isMatchActive) {
+      this.settingsPausedGame = true;
+      this.isPaused = true;
+      this.keys = {};
+      if (document.pointerLockElement === this.canvas && document.exitPointerLock) {
+        document.exitPointerLock();
+      }
+      const mobileControls = document.getElementById('mobile-controls');
+      if (mobileControls) mobileControls.classList.remove('visible');
+    } else {
+      this.settingsPausedGame = false;
+    }
+    const st = document.getElementById('settings-status-text');
+    if (st) st.innerText = '';
+    this.applySettingsToGame();
+    const overlay = document.getElementById('settings-overlay');
+    if (overlay) overlay.style.display = 'flex';
+  }
+
+  closeSettings() {
+    this.listeningKeyAction = null;
+    const overlay = document.getElementById('settings-overlay');
+    if (overlay) overlay.style.display = 'none';
+    if (this.settingsPausedGame) {
+      this.settingsPausedGame = false;
+      this.isPaused = false;
+      if (this.isTouchDevice) {
+        const mobileControls = document.getElementById('mobile-controls');
+        if (mobileControls) mobileControls.classList.add('visible');
+      } else if (this.canvas.requestPointerLock) {
+        this.canvas.requestPointerLock();
+      }
+    }
+  }
+
+  setupSettingsEvents() {
+    const btnSettings = document.getElementById('settings-btn');
+    const btnClose = document.getElementById('btn-settings-close');
+    const btnReset = document.getElementById('btn-settings-reset');
+    const btnToggleSound = document.getElementById('btn-toggle-sound');
+    const volSlider = document.getElementById('settings-volume-slider');
+    const btnTestSound = document.getElementById('btn-test-sound');
+
+    if (btnSettings) {
+      btnSettings.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.openSettings();
+      });
+      btnSettings.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.openSettings();
+      }, { passive: false });
+    }
+    if (btnClose) {
+      btnClose.addEventListener('click', () => this.closeSettings());
+    }
+    if (btnReset) {
+      btnReset.addEventListener('click', () => this.resetDefaultSettings());
+    }
+    if (btnToggleSound) {
+      btnToggleSound.addEventListener('click', () => {
+        sounds.init();
+        this.settings.soundEnabled = !this.settings.soundEnabled;
+        this.saveSettings();
+        this.applySettingsToGame();
+      });
+    }
+    if (volSlider) {
+      volSlider.addEventListener('input', (e) => {
+        sounds.init();
+        this.settings.soundVolume = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+        this.saveSettings();
+        this.applySettingsToGame();
+      });
+    }
+    if (btnTestSound) {
+      btnTestSound.addEventListener('click', () => {
+        sounds.init();
+        sounds.playKick();
+      });
+    }
+
+    [
+      { id: 'btn-bind-serve', action: 'serve', name: 'Sacar' },
+      { id: 'btn-bind-control', action: 'control', name: 'Ajeitar' },
+      { id: 'btn-bind-kick', action: 'kick', name: 'Chutar' }
+    ].forEach(({ id, action, name }) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        this.listeningKeyAction = action;
+        this.applySettingsToGame();
+        const st = document.getElementById('settings-status-text');
+        if (st) st.innerText = `⌨️ Pressione a nova tecla para "${name}" (ESC para cancelar)`;
+      });
+    });
   }
 }
 

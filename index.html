@@ -560,8 +560,78 @@
     #pause-overlay,
     #multiplayer-overlay,
     #lobby-overlay,
-    #account-overlay {
+    #account-overlay,
+    #settings-overlay {
       display: none;
+      z-index: 50;
+    }
+    #settings-overlay {
+      z-index: 80;
+    }
+    .settings-card {
+      background: rgba(15, 23, 42, 0.94);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 18px;
+      padding: 20px 24px;
+      width: min(460px, 92vw);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    .settings-section-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #38bdf8;
+      margin-bottom: 4px;
+    }
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .settings-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .settings-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .keybind-btn {
+      min-width: 110px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1.5px solid #38bdf8;
+      background: rgba(2, 132, 199, 0.25);
+      color: #fff;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .keybind-btn:hover {
+      background: rgba(56, 189, 248, 0.35);
+    }
+    .keybind-btn.listening {
+      border-color: #fbbf24;
+      background: rgba(245, 158, 11, 0.3);
+      color: #fde68a;
+      animation: pulseDot 0.9s infinite;
+    }
+    .settings-slider {
+      width: 140px;
+      accent-color: #38bdf8;
+      cursor: pointer;
     }
     .account-card {
       background: rgba(15, 23, 42, 0.88);
@@ -1288,6 +1358,7 @@
         <div class="ea-live-corner">
           <span>●</span> LIVE
         </div>
+        <button id="settings-btn" class="pause-btn" type="button" aria-label="Configurações" title="Configurações">⚙️</button>
         <button id="pause-btn" class="pause-btn" type="button" aria-label="Pausar jogo" title="Pausar (P)">⏸</button>
       </div>
     </div>
@@ -1303,7 +1374,7 @@
       <div class="controls-card">
         <h4>🎮 Controles</h4>
         <div class="controls-grid">
-          <div><span class="key-badge highlight-serve">F</span></div>
+          <div><span class="key-badge highlight-serve" id="hud-key-serve">F</span></div>
           <div>Executar Saque</div>
           <div><span class="key-badge">Setas / WASD</span></div>
           <div>Mover jogador</div>
@@ -1311,9 +1382,9 @@
           <div>Girar câmera e mirar</div>
           <div><span class="key-badge">Scroll Mouse</span></div>
           <div>Zoom da Câmera</div>
-          <div><span class="key-badge">Z</span></div>
+          <div><span class="key-badge" id="hud-key-control">Z</span></div>
           <div>Ajeitar bola (até 80 toques!)</div>
-          <div><span class="key-badge">X</span></div>
+          <div><span class="key-badge" id="hud-key-kick">X</span></div>
           <div>Chutar para a mesa</div>
         </div>
       </div>
@@ -1397,9 +1468,9 @@
     </div>
 
     <div class="instructions-list">
-      <div>🚀 <strong>Tecla [F]</strong>: Saque com efeito</div>
-      <div>⚽ <strong>Tecla [Z]</strong>: Ajeita macio no ar (até 80 toques)</div>
-      <div>🎯 <strong>Tecla [X]</strong>: Chuta com força para a mesa</div>
+      <div>🚀 <strong id="hint-key-serve">Tecla [F]</strong>: Saque com efeito</div>
+      <div>⚽ <strong id="hint-key-control">Tecla [Z]</strong>: Ajeita macio no ar (até 80 toques)</div>
+      <div>🎯 <strong id="hint-key-kick">Tecla [X]</strong>: Chuta com força para a mesa</div>
       <div>🔍 <strong>Scroll do Mouse</strong>: Ajusta o Zoom da câmera</div>
       <div>🏟️ <strong>Torcida FIFA</strong>: Figurino e arquibancadas autênticas</div>
     </div>
@@ -1552,6 +1623,61 @@
       <button class="mp-action-btn green" id="btn-lobby-ready" type="button">✅ Estou Pronto</button>
       <button class="mp-action-btn" id="btn-lobby-start" type="button" style="display: none;" disabled>🚀 Iniciar Partida</button>
       <button class="mp-action-btn secondary" id="btn-lobby-leave" type="button">Sair da Sala</button>
+    </div>
+  </div>
+
+  <!-- 7. Configurações (Som e Teclas) -->
+  <div class="overlay-screen" id="settings-overlay">
+    <h1>CONFIGURAÇÕES</h1>
+    <div class="settings-card">
+      <div class="settings-section-title">🔊 Áudio</div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-label">Efeitos Sonoros</div>
+          <div class="settings-sub">Ativar ou silenciar sons da partida</div>
+        </div>
+        <button class="mp-chip selected" id="btn-toggle-sound" type="button">🔊 Ligado</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-label">Volume Geral</div>
+          <div class="settings-sub" id="settings-volume-label">100%</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <input class="settings-slider" id="settings-volume-slider" type="range" min="0" max="100" value="100">
+          <button class="mp-action-btn secondary" id="btn-test-sound" type="button" style="padding: 6px 10px; font-size: 11px;">🔔</button>
+        </div>
+      </div>
+
+      <div class="settings-section-title" style="margin-top: 4px;">⌨️ Teclas de Ação</div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-label">🚀 Sacar</div>
+          <div class="settings-sub">Executar o saque</div>
+        </div>
+        <button class="keybind-btn" id="btn-bind-serve" type="button">F</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-label">⚽ Ajeitar</div>
+          <div class="settings-sub">Dominar/ajeitar a bola no ar</div>
+        </div>
+        <button class="keybind-btn" id="btn-bind-control" type="button">Z</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-label">🎯 Chutar</div>
+          <div class="settings-sub">Chutar com força para a mesa</div>
+        </div>
+        <button class="keybind-btn" id="btn-bind-kick" type="button">X</button>
+      </div>
+
+      <div class="mp-status-text" id="settings-status-text" style="min-height: 18px; text-align: center;"></div>
+
+      <div class="mp-btn-row" style="justify-content: center; margin-top: 4px;">
+        <button class="mp-action-btn secondary" id="btn-settings-reset" type="button">↺ Restaurar Padrão</button>
+        <button class="mp-action-btn green" id="btn-settings-close" type="button">✔ Salvar e Fechar</button>
+      </div>
     </div>
   </div>
 
