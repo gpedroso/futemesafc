@@ -551,6 +551,31 @@
       background: linear-gradient(135deg, #4f46e5, #6366f1);
       box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
     }
+    .diff-card.legends {
+      border-color: rgba(250, 204, 21, 0.55);
+    }
+    .diff-card.legends:hover {
+      border-color: #facc15;
+      box-shadow: 0 12px 32px rgba(250, 204, 21, 0.45);
+    }
+    .diff-card.legends .diff-title { color: #fde047; }
+    .diff-card.legends .diff-btn {
+      background: linear-gradient(135deg, #b45309, #facc15);
+      color: #0f172a;
+      box-shadow: 0 4px 14px rgba(250, 204, 21, 0.45);
+    }
+    .diff-card.street {
+      border-color: rgba(249, 115, 22, 0.5);
+    }
+    .diff-card.street:hover {
+      border-color: #fb923c;
+      box-shadow: 0 12px 32px rgba(249, 115, 22, 0.42);
+    }
+    .diff-card.street .diff-title { color: #fb923c; }
+    .diff-card.street .diff-btn {
+      background: linear-gradient(135deg, #c2410c, #f97316);
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.42);
+    }
     #arena-overlay .difficulty-cards-container {
       flex-wrap: wrap;
       max-width: 960px;
@@ -1551,6 +1576,24 @@
         </div>
         <button class="diff-btn">JOGAR NO AVIÃO</button>
       </div>
+
+      <div class="diff-card legends" id="btn-arena-legends">
+        <div class="diff-icon">🏆</div>
+        <div class="diff-title">ARENA DAS LENDAS</div>
+        <div class="diff-desc">
+          Cenário grandioso e luxuoso com piso em mármore, tapete de gala, colunas douradas, troféus gigantes e chuva de confetes!
+        </div>
+        <button class="diff-btn">JOGAR NAS LENDAS</button>
+      </div>
+
+      <div class="diff-card street" id="btn-arena-street">
+        <div class="diff-icon">🏙️</div>
+        <div class="diff-title">DESAFIO DAS RUAS</div>
+        <div class="diff-desc">
+          Torneio urbano no asfalto! Quadra cercada por alambrado, muros grafitados, caixas de som, prédios e luzes do entardecer.
+        </div>
+        <button class="diff-btn">JOGAR NAS RUAS</button>
+      </div>
     </div>
   </div>
 
@@ -1577,6 +1620,8 @@
             <button class="mp-chip" id="chip-arena-beach" type="button">🏖️ Praia</button>
             <button class="mp-chip" id="chip-arena-backyard" type="button">🏡 Quintal</button>
             <button class="mp-chip" id="chip-arena-airplane" type="button">✈️ Avião</button>
+            <button class="mp-chip" id="chip-arena-legends" type="button">🏆 Lendas</button>
+            <button class="mp-chip" id="chip-arena-street" type="button">🏙️ Ruas</button>
           </div>
           <button class="mp-action-btn green" id="btn-create-room" type="button">Criar Sala e Gerar Código</button>
 

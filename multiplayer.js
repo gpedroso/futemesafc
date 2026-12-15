@@ -174,7 +174,9 @@ class MultiplayerManager {
         gym: '🏟️ Ginásio',
         beach: '🏖️ Praia',
         backyard: '🏡 Quintal',
-        airplane: '✈️ Avião'
+        airplane: '✈️ Avião',
+        legends: '🏆 Lendas',
+        street: '🏙️ Ruas'
       };
       const arenaLabel = arenaLabels[room.arena] || '🏟️ Ginásio';
       item.innerHTML = `

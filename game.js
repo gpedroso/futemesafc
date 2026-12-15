@@ -210,6 +210,8 @@ class FutmesaGame {
     this.airplaneSeaTex = null;
     this.airplaneClouds = [];
     this.airplaneGroupRoot = null;
+    this.legendsConfetti = [];
+    this.legendsTrophies = [];
 
     this.diffBadge = document.getElementById('current-diff-badge');
 
@@ -218,19 +220,27 @@ class FutmesaGame {
     this.beachGroup = new THREE.Group();
     this.backyardGroup = new THREE.Group();
     this.airplaneGroup = new THREE.Group();
+    this.legendsGroup = new THREE.Group();
+    this.streetGroup = new THREE.Group();
     this.beachGroup.visible = false;
     this.backyardGroup.visible = false;
     this.airplaneGroup.visible = false;
+    this.legendsGroup.visible = false;
+    this.streetGroup.visible = false;
     this.scene.add(this.gymGroup);
     this.scene.add(this.beachGroup);
     this.scene.add(this.backyardGroup);
     this.scene.add(this.airplaneGroup);
+    this.scene.add(this.legendsGroup);
+    this.scene.add(this.streetGroup);
 
     this.buildOlympicGym();
     this.buildFC26Grandstands();
     this.buildBeachArena();
     this.buildBackyardArena();
     this.buildAirplaneArena();
+    this.buildLegendsArena();
+    this.buildStreetArena();
     this.buildUltraVisibleTable();
     this.buildRefereeNPC();
     this.buildBall();
@@ -263,11 +273,15 @@ class FutmesaGame {
     const isBeach = (arenaType === 'beach');
     const isBackyard = (arenaType === 'backyard');
     const isAirplane = (arenaType === 'airplane');
+    const isLegends = (arenaType === 'legends');
+    const isStreet = (arenaType === 'street');
 
     if (this.gymGroup) this.gymGroup.visible = isGym;
     if (this.beachGroup) this.beachGroup.visible = isBeach;
     if (this.backyardGroup) this.backyardGroup.visible = isBackyard;
     if (this.airplaneGroup) this.airplaneGroup.visible = isAirplane;
+    if (this.legendsGroup) this.legendsGroup.visible = isLegends;
+    if (this.streetGroup) this.streetGroup.visible = isStreet;
 
     if (isBeach) {
       this.scene.background = new THREE.Color(0x60a5fa);
@@ -296,6 +310,24 @@ class FutmesaGame {
       this.sunLight.intensity = 1.4;
       this.light1.intensity = 0.45;
       this.light2.intensity = 0.45;
+    } else if (isLegends) {
+      this.scene.background = new THREE.Color(0x090814);
+      this.scene.fog = new THREE.FogExp2(0x0d0b1a, 0.011);
+      this.ambientLight.color.setHex(0xfef3c7);
+      this.ambientLight.intensity = 0.65;
+      this.tableSpot.intensity = 2.05;
+      this.sunLight.intensity = 0.3;
+      this.light1.intensity = 0.75;
+      this.light2.intensity = 0.75;
+    } else if (isStreet) {
+      this.scene.background = new THREE.Color(0x3b1d36);
+      this.scene.fog = new THREE.FogExp2(0x432338, 0.0065);
+      this.ambientLight.color.setHex(0xffedd5);
+      this.ambientLight.intensity = 0.72;
+      this.tableSpot.intensity = 1.1;
+      this.sunLight.intensity = 1.15;
+      this.light1.intensity = 0.65;
+      this.light2.intensity = 0.6;
     } else {
       this.scene.background = new THREE.Color(0x060c18);
       this.scene.fog = new THREE.FogExp2(0x060c18, 0.012);
@@ -330,6 +362,16 @@ class FutmesaGame {
         loc: 'ACIMA DAS NUVENS • ALTITUDE DE CRUZEIRO',
         title: '✈️ Em Cima do Avião',
         line: 'No topo do avião branco e vermelho acima das nuvens ao pôr do sol'
+      },
+      legends: {
+        loc: 'HALL DA FAMA • GALA MUNDIAL',
+        title: '🏆 Arena das Lendas',
+        line: 'Mármore, colunas douradas, troféus e chuva de confetes'
+      },
+      street: {
+        loc: 'TORNEIO URBANO • CENTRO',
+        title: '🏙️ Desafio das Ruas',
+        line: 'Asfalto, alambrado, grafite e torneio de rua ao entardecer'
       }
     }[arenaType] || {
       loc: 'RIO DE JANEIRO, BRASIL',
@@ -2529,6 +2571,421 @@ class FutmesaGame {
     }
   }
 
+  buildLegendsArena() {
+    // 1. Piso de Mármore Preto Luxuoso com Veios Dourados
+    const marbleCanvas = document.createElement('canvas');
+    marbleCanvas.width = 512;
+    marbleCanvas.height = 512;
+    const mCtx = marbleCanvas.getContext('2d');
+    mCtx.fillStyle = '#0c0b16';
+    mCtx.fillRect(0, 0, 512, 512);
+    mCtx.strokeStyle = 'rgba(250, 204, 21, 0.22)';
+    mCtx.lineWidth = 2;
+    for (let i = 0; i < 24; i++) {
+      mCtx.beginPath();
+      mCtx.moveTo((i * 53) % 512, 0);
+      mCtx.bezierCurveTo((i * 97) % 512, 170, (i * 151) % 512, 340, (i * 211) % 512, 512);
+      mCtx.stroke();
+    }
+    const marbleTex = new THREE.CanvasTexture(marbleCanvas);
+    marbleTex.wrapS = THREE.RepeatWrapping;
+    marbleTex.wrapT = THREE.RepeatWrapping;
+    marbleTex.repeat.set(14, 14);
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(130, 130),
+      new THREE.MeshStandardMaterial({ map: marbleTex, roughness: 0.24, metalness: 0.35 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    this.legendsGroup.add(floor);
+
+    // 2. Tapete de Gala Vermelho-Real com Bordas Douradas sob a Quadra
+    const carpet = new THREE.Mesh(
+      new THREE.PlaneGeometry(13.2, 22.0),
+      new THREE.MeshStandardMaterial({ color: 0x6d1124, roughness: 0.72, metalness: 0.08 })
+    );
+    carpet.rotation.x = -Math.PI / 2;
+    carpet.position.y = 0.008;
+    carpet.receiveShadow = true;
+    this.legendsGroup.add(carpet);
+
+    const goldLineMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0x854d0e,
+      emissiveIntensity: 0.35,
+      metalness: 0.85,
+      roughness: 0.2
+    });
+    const addGoldLine = (w, h, x, z) => {
+      const line = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, h), goldLineMat);
+      line.position.set(x, 0.015, z);
+      this.legendsGroup.add(line);
+    };
+    addGoldLine(13.4, 0.18, 0, -11.0);
+    addGoldLine(13.4, 0.18, 0, 11.0);
+    addGoldLine(0.18, 22.2, -6.6, 0);
+    addGoldLine(0.18, 22.2, 6.6, 0);
+
+    // 3. Colunas Monumentais Douradas e Mármore ao Redor do Salão
+    const columnMat = new THREE.MeshStandardMaterial({ color: 0x1e1b2e, roughness: 0.3, metalness: 0.25 });
+    const createRoyalColumn = (x, z) => {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.8, 1.7), goldLineMat);
+      base.position.y = 0.4;
+      g.add(base);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.65, 11.5, 16), columnMat);
+      shaft.position.y = 6.55;
+      shaft.castShadow = true;
+      g.add(shaft);
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.45, 16), goldLineMat);
+      ring.position.y = 12.1;
+      g.add(ring);
+      g.position.set(x, 0, z);
+      this.legendsGroup.add(g);
+    };
+    [-14.5, 14.5].forEach((cx) => {
+      [-14, -7, 0, 7, 14].forEach((cz) => createRoyalColumn(cx, cz));
+    });
+    [-8, 0, 8].forEach((cx) => {
+      createRoyalColumn(cx, -17.5);
+      createRoyalColumn(cx, 17.5);
+    });
+
+    // 4. Painel Monumental "ARENA DAS LENDAS" ao Fundo
+    const bannerCanvas = document.createElement('canvas');
+    bannerCanvas.width = 512;
+    bannerCanvas.height = 128;
+    const bCtx = bannerCanvas.getContext('2d');
+    const bGrad = bCtx.createLinearGradient(0, 0, 512, 0);
+    bGrad.addColorStop(0, '#1e1b2e');
+    bGrad.addColorStop(0.5, '#3b0764');
+    bGrad.addColorStop(1, '#1e1b2e');
+    bCtx.fillStyle = bGrad;
+    bCtx.fillRect(0, 0, 512, 128);
+    bCtx.strokeStyle = '#facc15';
+    bCtx.lineWidth = 6;
+    bCtx.strokeRect(4, 4, 504, 120);
+    bCtx.fillStyle = '#fde047';
+    bCtx.font = 'bold 34px Arial, sans-serif';
+    bCtx.textAlign = 'center';
+    bCtx.textBaseline = 'middle';
+    bCtx.fillText('🏆 ARENA DAS LENDAS 🏆', 256, 64);
+
+    const bannerPanel = new THREE.Mesh(
+      new THREE.BoxGeometry(15.5, 3.8, 0.45),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bannerCanvas) })
+    );
+    bannerPanel.position.set(0, 6.2, -17.0);
+    this.legendsGroup.add(bannerPanel);
+
+    // 5. Troféus Gigantes em Pedestais de Honra nos 4 Cantos
+    this.legendsTrophies = [];
+    const createTrophyPedestal = (x, z) => {
+      const g = new THREE.Group();
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.5, 2.1), columnMat);
+      ped.position.y = 0.75;
+      g.add(ped);
+      const pedTrim = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.2, 2.25), goldLineMat);
+      pedTrim.position.y = 1.5;
+      g.add(pedTrim);
+
+      const cupGroup = new THREE.Group();
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.35, 1.1, 12), goldLineMat);
+      stem.position.y = 0.55;
+      cupGroup.add(stem);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.28, 1.35, 16, 1, true), goldLineMat);
+      bowl.material = goldLineMat.clone();
+      bowl.material.side = THREE.DoubleSide;
+      bowl.position.y = 1.55;
+      cupGroup.add(bowl);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), goldLineMat);
+      orb.position.y = 2.0;
+      cupGroup.add(orb);
+
+      cupGroup.position.y = 1.65;
+      g.add(cupGroup);
+      g.position.set(x, 0, z);
+      this.legendsGroup.add(g);
+      this.legendsTrophies.push(cupGroup);
+    };
+    createTrophyPedestal(-10.5, -13.5);
+    createTrophyPedestal(10.5, -13.5);
+    createTrophyPedestal(-10.5, 13.5);
+    createTrophyPedestal(10.5, 13.5);
+
+    // 6. Camarotes VIP Laterais (Vermelho e Dourado)
+    const vipMat = new THREE.MeshStandardMaterial({ color: 0x450a0a, roughness: 0.75 });
+    [-19.5, 19.5].forEach((vx) => {
+      for (let tier = 0; tier < 3; tier++) {
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.2 + tier * 1.1, 32), vipMat);
+        stand.position.set(vx + (vx > 0 ? tier * 2.4 : -tier * 2.4), (1.2 + tier * 1.1) / 2, 0);
+        this.legendsGroup.add(stand);
+      }
+    });
+
+    // 7. Cúpula Noturna Dourada e Confetes Comemorativos
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(72, 24, 16),
+      new THREE.MeshBasicMaterial({ color: 0x0b0a17, side: THREE.BackSide, fog: false })
+    );
+    this.legendsGroup.add(dome);
+
+    this.legendsConfetti = [];
+    const confColors = [0xfacc15, 0xfef08a, 0xffffff, 0xf59e0b];
+    for (let i = 0; i < 90; i++) {
+      const piece = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.18, 0.28),
+        new THREE.MeshBasicMaterial({
+          color: confColors[i % confColors.length],
+          side: THREE.DoubleSide
+        })
+      );
+      piece.position.set(
+        ((i * 37) % 28) - 14,
+        1.5 + ((i * 19) % 14),
+        ((i * 53) % 30) - 15
+      );
+      piece.userData = {
+        speed: 1.4 + (i % 5) * 0.35,
+        swayPhase: i * 0.7
+      };
+      this.legendsGroup.add(piece);
+      this.legendsConfetti.push(piece);
+    }
+  }
+
+  updateLegends(dt, time) {
+    for (let i = 0; i < this.legendsTrophies.length; i++) {
+      this.legendsTrophies[i].rotation.y = time * 0.65;
+    }
+    for (let i = 0; i < this.legendsConfetti.length; i++) {
+      const c = this.legendsConfetti[i];
+      c.position.y -= c.userData.speed * dt;
+      c.position.x += Math.sin(time * 2.2 + c.userData.swayPhase) * dt * 0.45;
+      c.rotation.x += dt * 2.8;
+      c.rotation.y += dt * 3.4;
+      if (c.position.y < 0.15) {
+        c.position.y = 14.5;
+      }
+    }
+  }
+
+  buildStreetArena() {
+    // 1. Céu de Entardecer Urbano (Pôr do sol roxo-alaranjado)
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 512;
+    skyCanvas.height = 256;
+    const sCtx = skyCanvas.getContext('2d');
+    const skyGrad = sCtx.createLinearGradient(0, 0, 0, 256);
+    skyGrad.addColorStop(0.0, '#1e1b4b');
+    skyGrad.addColorStop(0.38, '#581c87');
+    skyGrad.addColorStop(0.68, '#ea580c');
+    skyGrad.addColorStop(1.0, '#fde047');
+    sCtx.fillStyle = skyGrad;
+    sCtx.fillRect(0, 0, 512, 256);
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(125, 24, 16),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyCanvas), side: THREE.BackSide, fog: false })
+    );
+    this.streetGroup.add(skyDome);
+
+    // 2. Chão de Asfalto Urbano com Pintura de Quadra de Rua
+    const asphaltCanvas = document.createElement('canvas');
+    asphaltCanvas.width = 512;
+    asphaltCanvas.height = 512;
+    const aCtx = asphaltCanvas.getContext('2d');
+    aCtx.fillStyle = '#262930';
+    aCtx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 8500; i++) {
+      const ax = (i * 83) % 512;
+      const ay = (i * 137) % 512;
+      aCtx.fillStyle = (i % 2 === 0) ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.22)';
+      aCtx.fillRect(ax, ay, 2, 2);
+    }
+    const asphaltTex = new THREE.CanvasTexture(asphaltCanvas);
+    asphaltTex.wrapS = THREE.RepeatWrapping;
+    asphaltTex.wrapT = THREE.RepeatWrapping;
+    asphaltTex.repeat.set(22, 22);
+
+    const streetGround = new THREE.Mesh(
+      new THREE.PlaneGeometry(180, 180),
+      new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.9, metalness: 0.05 })
+    );
+    streetGround.rotation.x = -Math.PI / 2;
+    streetGround.receiveShadow = true;
+    this.streetGroup.add(streetGround);
+
+    // Quadra pintada no asfalto (azul escuro desgastado + linhas amarelas vibrantes)
+    const courtPaint = new THREE.Mesh(
+      new THREE.PlaneGeometry(13.2, 22.0),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+    );
+    courtPaint.rotation.x = -Math.PI / 2;
+    courtPaint.position.y = 0.008;
+    courtPaint.receiveShadow = true;
+    this.streetGroup.add(courtPaint);
+
+    const yellowPaintMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+    const addStreetLine = (w, h, x, z) => {
+      const l = new THREE.Mesh(new THREE.PlaneGeometry(w, h), yellowPaintMat);
+      l.rotation.x = -Math.PI / 2;
+      l.position.set(x, 0.014, z);
+      this.streetGroup.add(l);
+    };
+    addStreetLine(13.3, 0.14, 0, -11.0);
+    addStreetLine(13.3, 0.14, 0, 11.0);
+    addStreetLine(0.14, 22.1, -6.6, 0);
+    addStreetLine(0.14, 22.1, 6.6, 0);
+
+    // 3. Alambrado / Grade Metálica ao Redor da Quadra de Rua
+    const fenceCanvas = document.createElement('canvas');
+    fenceCanvas.width = 128;
+    fenceCanvas.height = 128;
+    const fCtx = fenceCanvas.getContext('2d');
+    fCtx.clearRect(0, 0, 128, 128);
+    fCtx.strokeStyle = 'rgba(203, 213, 225, 0.72)';
+    fCtx.lineWidth = 3;
+    for (let i = -128; i < 256; i += 24) {
+      fCtx.beginPath(); fCtx.moveTo(i, 0); fCtx.lineTo(i + 128, 128); fCtx.stroke();
+      fCtx.beginPath(); fCtx.moveTo(i + 128, 0); fCtx.lineTo(i, 128); fCtx.stroke();
+    }
+    const fenceTex = new THREE.CanvasTexture(fenceCanvas);
+    fenceTex.wrapS = THREE.RepeatWrapping;
+    fenceTex.wrapT = THREE.RepeatWrapping;
+    fenceTex.repeat.set(14, 3);
+    const fenceMat = new THREE.MeshBasicMaterial({
+      map: fenceTex,
+      transparent: true,
+      side: THREE.DoubleSide
+    });
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6, roughness: 0.4 });
+
+    const createFenceSegment = (x, z, w, d, rotY = 0) => {
+      const g = new THREE.Group();
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, 3.6), fenceMat);
+      mesh.position.y = 1.8;
+      g.add(mesh);
+      const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, w, 8), postMat);
+      topBar.rotation.z = Math.PI / 2;
+      topBar.position.y = 3.6;
+      g.add(topBar);
+      for (let px = -w / 2; px <= w / 2; px += 4.5) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.7, 8), postMat);
+        post.position.set(px, 1.85, 0);
+        g.add(post);
+      }
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+      this.streetGroup.add(g);
+    };
+    createFenceSegment(-9.6, 0, 27, 0.1, Math.PI / 2);
+    createFenceSegment(9.6, 0, 27, 0.1, Math.PI / 2);
+    createFenceSegment(0, -13.5, 19.2, 0.1, 0);
+    createFenceSegment(0, 14.5, 19.2, 0.1, 0);
+
+    // 4. Muros de Tijolos com Grafite Urbano atrás do Alambrado
+    const graffCanvas = document.createElement('canvas');
+    graffCanvas.width = 512;
+    graffCanvas.height = 256;
+    const gCtx = graffCanvas.getContext('2d');
+    gCtx.fillStyle = '#5c3a2e';
+    gCtx.fillRect(0, 0, 512, 256);
+    for (let r = 0; r < 16; r++) {
+      for (let c = 0; c < 12; c++) {
+        gCtx.fillStyle = ((r + c) % 2 === 0) ? '#6e4537' : '#4f3126';
+        gCtx.fillRect((c * 44 + (r % 2) * 20) % 512, r * 16 + 1, 41, 14);
+      }
+    }
+    // Spray colorido de rua
+    [['#f97316', 110, 110, 62], ['#38bdf8', 250, 128, 72], ['#ec4899', 390, 115, 58]].forEach(([col, cx, cy, rad]) => {
+      const sp = gCtx.createRadialGradient(cx, cy, 6, cx, cy, rad);
+      sp.addColorStop(0, col);
+      sp.addColorStop(1, 'rgba(0,0,0,0)');
+      gCtx.fillStyle = sp;
+      gCtx.beginPath();
+      gCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+      gCtx.fill();
+    });
+    gCtx.fillStyle = '#facc15';
+    gCtx.font = 'bold 42px Arial, sans-serif';
+    gCtx.textAlign = 'center';
+    gCtx.fillText('DESAFIO DAS RUAS', 256, 136);
+
+    const graffTex = new THREE.CanvasTexture(graffCanvas);
+    const graffMat = new THREE.MeshStandardMaterial({ map: graffTex, roughness: 0.85 });
+    const createGraffWall = (x, z, w, h, d) => {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), graffMat);
+      wall.position.set(x, h / 2, z);
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      this.streetGroup.add(wall);
+    };
+    createGraffWall(0, -16.2, 26, 4.4, 0.8);
+    createGraffWall(-13.2, 0, 0.8, 4.4, 32);
+    createGraffWall(13.2, 0, 0.8, 4.4, 32);
+
+    // 5. Caixas de Som Urbanas, Cones e Postes de Luz da Rua
+    const speakerMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.6 });
+    const coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45 });
+    [[-8.6, -12.2], [8.6, -12.2], [-8.6, 12.2], [8.6, 12.2]].forEach(([sx, sz]) => {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.9), speakerMat);
+      box.position.set(sx, 0.9, sz);
+      box.lookAt(0, 0.9, 0);
+      this.streetGroup.add(box);
+
+      const woofer = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.1, 16), yellowPaintMat);
+      woofer.rotation.x = Math.PI / 2;
+      woofer.position.set(sx * 0.95, 1.15, sz * 0.95);
+      woofer.lookAt(0, 1.15, 0);
+      this.streetGroup.add(woofer);
+    });
+
+    [[-7.4, -7.5], [7.4, -7.5], [-7.4, 7.5], [7.4, 7.5]].forEach(([kx, kz]) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.65, 12), coneMat);
+      cone.position.set(kx, 0.32, kz);
+      this.streetGroup.add(cone);
+    });
+
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    [[-10.4, -9], [-10.4, 9], [10.4, -9], [10.4, 9]].forEach(([lx, lz]) => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 7.5, 8), postMat);
+      pole.position.set(lx, 3.75, lz);
+      this.streetGroup.add(pole);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 10), bulbMat);
+      lamp.position.set(lx * 0.92, 7.4, lz);
+      this.streetGroup.add(lamp);
+    });
+
+    // 6. Prédios Urbanos no Horizonte
+    const winCanvas = document.createElement('canvas');
+    winCanvas.width = 128;
+    winCanvas.height = 256;
+    const wCtx = winCanvas.getContext('2d');
+    wCtx.fillStyle = '#1e293b';
+    wCtx.fillRect(0, 0, 128, 256);
+    for (let y = 12; y < 244; y += 22) {
+      for (let x = 12; x < 116; x += 24) {
+        wCtx.fillStyle = ((x + y) % 3 === 0) ? '#fde047' : '#0f172a';
+        wCtx.fillRect(x, y, 14, 14);
+      }
+    }
+    const bldgTex = new THREE.CanvasTexture(winCanvas);
+    bldgTex.wrapS = THREE.RepeatWrapping;
+    bldgTex.wrapT = THREE.RepeatWrapping;
+    bldgTex.repeat.set(2, 3);
+    const bldgMat = new THREE.MeshStandardMaterial({ map: bldgTex, roughness: 0.7 });
+
+    [
+      [-22, -26, 10, 26, 10], [-8, -28, 12, 34, 10], [8, -28, 11, 28, 10], [23, -25, 10, 32, 10],
+      [-24, -4, 9, 24, 14], [-24, 14, 10, 29, 12], [24, -4, 9, 27, 14], [24, 14, 10, 22, 12]
+    ].forEach(([bx, bz, bw, bh, bd]) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), bldgMat);
+      b.position.set(bx, bh / 2, bz);
+      this.streetGroup.add(b);
+    });
+  }
+
   // --- MESA OFICIAL AMPLIADA E DESTACADA ---
   buildUltraVisibleTable() {
     this.tableGroup = new THREE.Group();
@@ -3594,6 +4051,8 @@ class FutmesaGame {
     const btnBeach = document.getElementById('btn-arena-beach');
     const btnBackyard = document.getElementById('btn-arena-backyard');
     const btnAirplane = document.getElementById('btn-arena-airplane');
+    const btnLegends = document.getElementById('btn-arena-legends');
+    const btnStreet = document.getElementById('btn-arena-street');
 
     startBtn.addEventListener('click', () => {
       sounds.init();
@@ -3633,6 +4092,8 @@ class FutmesaGame {
     btnBeach.addEventListener('click', () => startWithArena('beach'));
     if (btnBackyard) btnBackyard.addEventListener('click', () => startWithArena('backyard'));
     if (btnAirplane) btnAirplane.addEventListener('click', () => startWithArena('airplane'));
+    if (btnLegends) btnLegends.addEventListener('click', () => startWithArena('legends'));
+    if (btnStreet) btnStreet.addEventListener('click', () => startWithArena('street'));
 
     // Eventos Multiplayer Online
     const btnOpenMp = document.getElementById('btn-open-multiplayer');
@@ -3645,6 +4106,8 @@ class FutmesaGame {
     const chipBeach = document.getElementById('chip-arena-beach');
     const chipBackyard = document.getElementById('chip-arena-backyard');
     const chipAirplane = document.getElementById('chip-arena-airplane');
+    const chipLegends = document.getElementById('chip-arena-legends');
+    const chipStreet = document.getElementById('chip-arena-street');
     const btnCreateRoom = document.getElementById('btn-create-room');
     const btnJoinCode = document.getElementById('btn-join-code');
     const inputJoinCode = document.getElementById('mp-join-code');
@@ -3688,7 +4151,9 @@ class FutmesaGame {
       { el: chipGym, arena: 'gym' },
       { el: chipBeach, arena: 'beach' },
       { el: chipBackyard, arena: 'backyard' },
-      { el: chipAirplane, arena: 'airplane' }
+      { el: chipAirplane, arena: 'airplane' },
+      { el: chipLegends, arena: 'legends' },
+      { el: chipStreet, arena: 'street' }
     ].filter((item) => item.el);
     arenaChips.forEach(({ el, arena }) => {
       el.addEventListener('click', () => {
@@ -4735,6 +5200,8 @@ class FutmesaGame {
         this.updateBeach(dt, timeInSeconds);
       } else if (this.arena === 'airplane') {
         this.updateAirplane(dt, timeInSeconds);
+      } else if (this.arena === 'legends') {
+        this.updateLegends(dt, timeInSeconds);
       }
     }
 
