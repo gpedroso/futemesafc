@@ -212,6 +212,8 @@ class FutmesaGame {
     this.airplaneGroupRoot = null;
     this.legendsConfetti = [];
     this.legendsTrophies = [];
+    this.legendsSpectators = [];
+    this.streetSpectators = [];
 
     this.diffBadge = document.getElementById('current-diff-badge');
 
@@ -2714,13 +2716,36 @@ class FutmesaGame {
     createTrophyPedestal(-10.5, 13.5);
     createTrophyPedestal(10.5, 13.5);
 
-    // 6. Camarotes VIP Laterais (Vermelho e Dourado)
+    // 6. Camarotes VIP Laterais (Vermelho e Dourado) com Pessoas nas Arquibancadas
     const vipMat = new THREE.MeshStandardMaterial({ color: 0x450a0a, roughness: 0.75 });
+    this.legendsSpectators = [];
+    const galaShirts = [0x111827, 0x7f1d1d, 0xfacc15, 0x1e293b, 0xf8fafc, 0x4c1d95];
+    const skinTones = [0xf1c27d, 0xd2996c, 0x8d5524, 0xc68642, 0xe0ac69];
+
     [-19.5, 19.5].forEach((vx) => {
       for (let tier = 0; tier < 3; tier++) {
-        const stand = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.2 + tier * 1.1, 32), vipMat);
-        stand.position.set(vx + (vx > 0 ? tier * 2.4 : -tier * 2.4), (1.2 + tier * 1.1) / 2, 0);
+        const tierX = vx + (vx > 0 ? tier * 2.4 : -tier * 2.4);
+        const tierH = 1.2 + tier * 1.1;
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(2.8, tierH, 32), vipMat);
+        stand.position.set(tierX, tierH / 2, 0);
         this.legendsGroup.add(stand);
+
+        for (let sz = -13.5; sz <= 13.5; sz += 2.2) {
+          const idx = Math.abs(Math.round(sz * 10 + tier * 7 + (vx > 0 ? 3 : 0)));
+          if (idx % 5 === 0) continue;
+          const spec = this.createArenaSpectator(
+            galaShirts[idx % galaShirts.length],
+            0x0f172a,
+            skinTones[idx % skinTones.length],
+            idx % 3 === 0 ? 0xfacc15 : 0x1e293b
+          );
+          spec.position.set(tierX + (vx > 0 ? -0.4 : 0.4), tierH, sz + ((idx % 3) - 1) * 0.18);
+          spec.rotation.y = vx > 0 ? -Math.PI / 2 : Math.PI / 2;
+          spec.userData.baseY = tierH;
+          spec.userData.phase = idx * 0.65;
+          this.legendsGroup.add(spec);
+          this.legendsSpectators.push(spec);
+        }
       }
     });
 
@@ -2755,6 +2780,53 @@ class FutmesaGame {
     }
   }
 
+  createArenaSpectator(shirtColor, pantsColor, skinColor, hairColor) {
+    const g = new THREE.Group();
+    const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.72 });
+    const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.75 });
+    const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.8 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.85 });
+
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.16), pantsMat);
+    legL.position.set(-0.1, 0.36, 0);
+    g.add(legL);
+    const legR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.16), pantsMat);
+    legR.position.set(0.1, 0.36, 0);
+    g.add(legR);
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.24), shirtMat);
+    torso.position.y = 1.0;
+    g.add(torso);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.26), skinMat);
+    head.position.y = 1.44;
+    g.add(head);
+
+    const hair = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.28), hairMat);
+    hair.position.y = 1.59;
+    g.add(hair);
+
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.48, 0.13), shirtMat);
+    armL.position.set(-0.29, 1.02, 0);
+    g.add(armL);
+    const armR = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.48, 0.13), shirtMat);
+    armR.position.set(0.29, 1.02, 0);
+    g.add(armR);
+
+    g.userData = { armL, armR, baseY: 0, phase: 0 };
+    return g;
+  }
+
+  animateSpectatorList(list, time, extraHype = 0) {
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      const wave = Math.max(0, Math.sin(time * 3.1 + s.userData.phase));
+      s.position.y = s.userData.baseY + wave * (0.06 + extraHype * 0.16);
+      s.userData.armL.rotation.z = Math.PI / 5 + wave * (0.45 + extraHype);
+      s.userData.armR.rotation.z = -Math.PI / 5 - wave * (0.45 + extraHype);
+    }
+  }
+
   updateLegends(dt, time) {
     for (let i = 0; i < this.legendsTrophies.length; i++) {
       this.legendsTrophies[i].rotation.y = time * 0.65;
@@ -2769,6 +2841,11 @@ class FutmesaGame {
         c.position.y = 14.5;
       }
     }
+    this.animateSpectatorList(this.legendsSpectators, time, this.celebrationIntensity * 0.3);
+  }
+
+  updateStreet(dt, time) {
+    this.animateSpectatorList(this.streetSpectators, time, this.celebrationIntensity * 0.35);
   }
 
   buildStreetArena() {
@@ -2984,6 +3061,35 @@ class FutmesaGame {
       b.position.set(bx, bh / 2, bz);
       this.streetGroup.add(b);
     });
+
+    // 7. Pessoas Atrás da Grade Espectando a Partida de Rua
+    this.streetSpectators = [];
+    const streetShirts = [0xf97316, 0x38bdf8, 0xe11d48, 0x22c55e, 0xfacc15, 0x1e293b, 0xa855f7];
+    const streetSkins = [0xf1c27d, 0xd2996c, 0x8d5524, 0xc68642, 0xe0ac69];
+    const addStreetFan = (x, z, rotY, idx) => {
+      const fan = this.createArenaSpectator(
+        streetShirts[idx % streetShirts.length],
+        idx % 2 === 0 ? 0x1e293b : 0x334155,
+        streetSkins[idx % streetSkins.length],
+        idx % 3 === 0 ? 0xf97316 : 0x111827
+      );
+      fan.position.set(x, 0, z);
+      fan.rotation.y = rotY;
+      fan.userData.baseY = 0;
+      fan.userData.phase = idx * 0.85;
+      this.streetGroup.add(fan);
+      this.streetSpectators.push(fan);
+    };
+
+    let fanIdx = 0;
+    for (let z = -10.5; z <= 10.5; z += 2.3) {
+      if (fanIdx % 4 !== 0) addStreetFan(-10.8, z + ((fanIdx % 2) * 0.2), Math.PI / 2, fanIdx);
+      if ((fanIdx + 1) % 4 !== 0) addStreetFan(10.8, z - ((fanIdx % 2) * 0.2), -Math.PI / 2, fanIdx + 1);
+      fanIdx += 2;
+    }
+    for (let x = -7.2; x <= 7.2; x += 2.4) {
+      addStreetFan(x, -14.6, 0, fanIdx++);
+    }
   }
 
   // --- MESA OFICIAL AMPLIADA E DESTACADA ---
@@ -5202,6 +5308,8 @@ class FutmesaGame {
         this.updateAirplane(dt, timeInSeconds);
       } else if (this.arena === 'legends') {
         this.updateLegends(dt, timeInSeconds);
+      } else if (this.arena === 'street') {
+        this.updateStreet(dt, timeInSeconds);
       }
     }
 
