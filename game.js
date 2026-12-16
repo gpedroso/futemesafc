@@ -147,6 +147,9 @@ class FutmesaGame {
     this.server = 'player';
     this.isWaitingServe = true;
     this.difficulty = 'amador';
+    this.gameMode = 'training'; // 'mandatory_training' | 'career' | 'training'
+    this.currentMatchId = null;
+    this.matchSettled = false;
 
     // Estado da Conta e Progresso Salvo
     this.accountStorageKey = 'futmesa_account_v1';
@@ -260,6 +263,12 @@ class FutmesaGame {
 
   setDifficulty(level) {
     this.difficulty = level;
+    if (window.CareerSystem) {
+      const params = CareerSystem.getAiParamsForDifficulty(level);
+      this.diffBadge.innerText = `MODO: ${params.label}`;
+      this.diffBadge.className = params.badgeClass;
+      return;
+    }
     if (level === 'amador') {
       this.diffBadge.innerText = 'MODO: AMADOR';
       this.diffBadge.className = 'difficulty-badge';
@@ -4149,8 +4158,14 @@ class FutmesaGame {
 
     const startBtn = document.getElementById('start-btn');
     const startOverlay = document.getElementById('start-overlay');
+    const playModeOverlay = document.getElementById('play-mode-overlay');
     const diffOverlay = document.getElementById('difficulty-overlay');
     const arenaOverlay = document.getElementById('arena-overlay');
+    const btnModeCareer = document.getElementById('btn-mode-career');
+    const btnModeTraining = document.getElementById('btn-mode-training');
+    const btnPlayModeBack = document.getElementById('btn-playmode-back');
+    const btnDiffBack = document.getElementById('btn-diff-back');
+    const btnArenaBack = document.getElementById('btn-arena-back');
     const btnAmador = document.getElementById('btn-diff-amador');
     const btnAvancado = document.getElementById('btn-diff-avancado');
     const btnGym = document.getElementById('btn-arena-gym');
@@ -4159,37 +4174,85 @@ class FutmesaGame {
     const btnAirplane = document.getElementById('btn-arena-airplane');
     const btnLegends = document.getElementById('btn-arena-legends');
     const btnStreet = document.getElementById('btn-arena-street');
+    const btnOpenTrophyRoad = document.getElementById('btn-open-trophy-road');
+    const btnTrophyRoadBack = document.getElementById('btn-trophy-road-back');
+    const btnResultAgain = document.getElementById('btn-result-again');
+    const btnResultMenu = document.getElementById('btn-result-menu');
 
     startBtn.addEventListener('click', () => {
       sounds.init();
+      if (this.account && this.account.career && !this.account.career.trainingCompleted) {
+        this.openMandatoryTraining();
+        return;
+      }
       startOverlay.style.display = 'none';
-      diffOverlay.style.display = 'flex';
+      this.refreshPlayModeOverlay();
+      if (playModeOverlay) playModeOverlay.style.display = 'flex';
     });
+
+    if (btnPlayModeBack) {
+      btnPlayModeBack.addEventListener('click', () => {
+        if (playModeOverlay) playModeOverlay.style.display = 'none';
+        startOverlay.style.display = 'flex';
+      });
+    }
+
+    if (btnModeCareer) {
+      btnModeCareer.addEventListener('click', () => {
+        sounds.init();
+        if (playModeOverlay) playModeOverlay.style.display = 'none';
+        this.startCareerMatch();
+      });
+    }
+
+    if (btnModeTraining) {
+      btnModeTraining.addEventListener('click', () => {
+        sounds.init();
+        this.gameMode = 'training';
+        if (playModeOverlay) playModeOverlay.style.display = 'none';
+        const diffTitle = document.getElementById('difficulty-title');
+        const diffSub = document.getElementById('difficulty-subtitle');
+        if (diffTitle) diffTitle.innerText = 'TREINO • ESCOLHA O NÍVEL';
+        if (diffSub) diffSub.innerText = 'Selecione a dificuldade do treino (sem alterar seus troféus):';
+        if (btnDiffBack) btnDiffBack.style.display = 'inline-block';
+        diffOverlay.style.display = 'flex';
+      });
+    }
+
+    if (btnDiffBack) {
+      btnDiffBack.addEventListener('click', () => {
+        diffOverlay.style.display = 'none';
+        if (playModeOverlay) {
+          this.refreshPlayModeOverlay();
+          playModeOverlay.style.display = 'flex';
+        } else {
+          startOverlay.style.display = 'flex';
+        }
+      });
+    }
+
+    if (btnArenaBack) {
+      btnArenaBack.addEventListener('click', () => {
+        arenaOverlay.style.display = 'none';
+        diffOverlay.style.display = 'flex';
+      });
+    }
 
     const selectDifficulty = (level) => {
       this.setDifficulty(level);
       diffOverlay.style.display = 'none';
+      if (this.gameMode === 'mandatory_training') {
+        this.startArenaMatch('backyard', 'mandatory_training', level);
+        return;
+      }
+      this.refreshTrainingArenaCards();
       arenaOverlay.style.display = 'flex';
     };
 
     const startWithArena = (arenaType) => {
-      if (this.account) {
-        this.account.activeMatch = null;
-      }
-      this.setArena(arenaType);
-      this.resetMatch();
-      this.isMatchActive = true;
-      this.saveProgress();
+      if (!this.isArenaPlayed(arenaType)) return;
       arenaOverlay.style.display = 'none';
-      if (this.isTouchDevice) {
-        const mobileControls = document.getElementById('mobile-controls');
-        if (mobileControls) mobileControls.classList.add('visible');
-        if (screen.orientation && screen.orientation.lock) {
-          screen.orientation.lock('landscape').catch(() => {});
-        }
-      } else if (this.canvas.requestPointerLock) {
-        this.canvas.requestPointerLock();
-      }
+      this.startArenaMatch(arenaType, 'training', this.difficulty);
     };
 
     btnAmador.addEventListener('click', () => selectDifficulty('amador'));
@@ -4200,6 +4263,43 @@ class FutmesaGame {
     if (btnAirplane) btnAirplane.addEventListener('click', () => startWithArena('airplane'));
     if (btnLegends) btnLegends.addEventListener('click', () => startWithArena('legends'));
     if (btnStreet) btnStreet.addEventListener('click', () => startWithArena('street'));
+
+    if (btnOpenTrophyRoad) {
+      btnOpenTrophyRoad.addEventListener('click', () => {
+        sounds.init();
+        this.openTrophyRoad();
+      });
+    }
+    if (btnTrophyRoadBack) {
+      btnTrophyRoadBack.addEventListener('click', () => {
+        const roadOverlay = document.getElementById('trophy-road-overlay');
+        if (roadOverlay) roadOverlay.style.display = 'none';
+        startOverlay.style.display = 'flex';
+      });
+    }
+    if (btnResultAgain) {
+      btnResultAgain.addEventListener('click', () => {
+        sounds.init();
+        const resultOverlay = document.getElementById('career-result-overlay');
+        if (resultOverlay) resultOverlay.style.display = 'none';
+        if (this.gameMode === 'mandatory_training') {
+          this.startCareerMatch();
+        } else if (this.gameMode === 'career') {
+          this.startCareerMatch();
+        } else {
+          this.startArenaMatch(this.arena, 'training', this.difficulty);
+        }
+      });
+    }
+    if (btnResultMenu) {
+      btnResultMenu.addEventListener('click', () => {
+        const resultOverlay = document.getElementById('career-result-overlay');
+        if (resultOverlay) resultOverlay.style.display = 'none';
+        this.resetMatch();
+        this.applyAccountToUI();
+        startOverlay.style.display = 'flex';
+      });
+    }
 
     // Eventos Multiplayer Online
     const btnOpenMp = document.getElementById('btn-open-multiplayer');
@@ -4224,13 +4324,15 @@ class FutmesaGame {
     const btnLobbyLeave = document.getElementById('btn-lobby-leave');
 
     let selectedPublic = true;
-    let selectedMpArena = 'gym';
+    let selectedMpArena = 'backyard';
+    this.selectedMpArena = selectedMpArena;
 
     if (btnOpenMp) {
       btnOpenMp.addEventListener('click', () => {
         sounds.init();
         startOverlay.style.display = 'none';
         if (mpOverlay) mpOverlay.style.display = 'flex';
+        this.refreshMultiplayerArenaChips();
         this.multiplayer.setStatus('');
         this.multiplayer.connectDiscovery();
       });
@@ -4254,22 +4356,26 @@ class FutmesaGame {
       });
     }
     const arenaChips = [
-      { el: chipGym, arena: 'gym' },
-      { el: chipBeach, arena: 'beach' },
       { el: chipBackyard, arena: 'backyard' },
+      { el: chipBeach, arena: 'beach' },
+      { el: chipStreet, arena: 'street' },
+      { el: chipGym, arena: 'gym' },
       { el: chipAirplane, arena: 'airplane' },
-      { el: chipLegends, arena: 'legends' },
-      { el: chipStreet, arena: 'street' }
+      { el: chipLegends, arena: 'legends' }
     ].filter((item) => item.el);
+    this.mpArenaChips = arenaChips;
     arenaChips.forEach(({ el, arena }) => {
       el.addEventListener('click', () => {
+        if (!this.isArenaUnlocked(arena)) return;
+        this.selectedMpArena = arena;
         selectedMpArena = arena;
         arenaChips.forEach((other) => other.el.classList.toggle('selected', other.el === el));
       });
     });
     if (btnCreateRoom) {
       btnCreateRoom.addEventListener('click', () => {
-        this.multiplayer.createRoom(selectedPublic, selectedMpArena);
+        const chosenArena = this.isArenaUnlocked(this.selectedMpArena) ? this.selectedMpArena : 'backyard';
+        this.multiplayer.createRoom(selectedPublic, chosenArena);
       });
     }
     if (btnJoinCode && inputJoinCode) {
@@ -4581,7 +4687,10 @@ class FutmesaGame {
     this.tableBouncesThisTurn = 0;
     this.lastBouncedSide = null;
 
-    const flightTime = (this.difficulty === 'amador') ? 1.08 : 0.86;
+    const ai = window.CareerSystem
+      ? CareerSystem.getAiParamsForDifficulty(this.difficulty)
+      : { serveFlight: (this.difficulty === 'amador') ? 1.08 : 0.86 };
+    const flightTime = ai.serveFlight;
     const targetX = (Math.random() - 0.5) * (CONFIG.tableWidth * 0.6);
     const targetZ = 0.9 + Math.random() * 0.5;
     const targetY = this.getTableHeightAtZ(targetZ) || 0.76;
@@ -4797,8 +4906,18 @@ class FutmesaGame {
       return;
     }
 
-    const isAmador = (this.difficulty === 'amador');
-    const cpuSpeed = isAmador ? 2.9 : 4.4;
+    const ai = window.CareerSystem
+      ? CareerSystem.getAiParamsForDifficulty(this.difficulty)
+      : {
+          cpuSpeed: (this.difficulty === 'amador') ? 2.9 : 4.4,
+          errorChance: (this.difficulty === 'amador') ? 0.28 : 0.08,
+          spread: (this.difficulty === 'amador') ? 0.5 : 0.8,
+          flightMin: (this.difficulty === 'amador') ? 0.95 : 0.72,
+          flightVar: (this.difficulty === 'amador') ? 0.15 : 0.1,
+          reactionFactor: (this.difficulty === 'amador') ? 0.85 : 0.94,
+          interceptAggression: (this.difficulty === 'amador') ? 0.82 : 1.0
+        };
+    const cpuSpeed = ai.cpuSpeed;
     const tableHalf = CONFIG.tableLength / 2;
 
     // --- POSICIONAMENTO DO CPU ---
@@ -4806,8 +4925,8 @@ class FutmesaGame {
     // Ele só se move lateralmente para acompanhar o X da bola
     // quando a bola está vindo para o lado dele.
 
-    // X: seguir o X da bola com pequeno atraso (não espelha o jogador)
-    const targetX = Math.max(-2.8, Math.min(2.8, this.ball.position.x * 0.85));
+    // X: seguir o X da bola conforme nível de reação (não espelha o jogador)
+    const targetX = Math.max(-2.8, Math.min(2.8, this.ball.position.x * ai.reactionFactor));
 
     // Z: posição padrão atrás da mesa no lado negativo
     // Avança para interceptar SOMENTE se a bola estiver vindo para o lado dele (z < 0, vel.z < 0)
@@ -4815,7 +4934,8 @@ class FutmesaGame {
     const ballComingToCpuSide = this.ball.position.z < 0 && this.ballVel.z < 0;
     if (ballComingToCpuSide) {
       // Interceptar: aproxima-se do ponto onde a bola vai chegar, mas sem cruzar a mesa
-      const interceptZ = Math.max(-(tableHalf + 1.5), Math.min(-(tableHalf + 0.3), this.ball.position.z - 0.5));
+      const rawIntercept = this.ball.position.z - (0.65 - (ai.interceptAggression - 0.65) * 0.35);
+      const interceptZ = Math.max(-(tableHalf + 1.5), Math.min(-(tableHalf + 0.3), rawIntercept));
       targetZ = interceptZ;
     }
 
@@ -4855,9 +4975,8 @@ class FutmesaGame {
                                 this.ball.position.y > 0.15;
 
     if (distToBall < 1.6 && ballInPlayOnCpuSide && this.sideWithBall === 'cpu' && !this.roundOver) {
-      // Advanced mode intentional error (08% chance)
-      if (!isAmador && Math.random() < 0.08) {
-        // Erro proposital no modo avançado
+      // Erro calibrado pelo nível de dificuldade da arena/treino
+      if (Math.random() < ai.errorChance) {
         this.touches++;
         this.sideWithBall = 'player';
         this.lastHitter = 'cpu';
@@ -4869,27 +4988,6 @@ class FutmesaGame {
           const outX = (Math.random() < 0.5 ? -1 : 1) * (CONFIG.tableWidth / 2 + 0.5);
           this.launchBallToTarget(this.ball.position, new THREE.Vector3(outX, 0.4, 1.2), 0.8);
         }
-        sounds.playKick();
-        this.cpuMesh.userData.kickTimer = 0.35;
-        this.updateHUD();
-        return;
-      }
-
-      if (isAmador && Math.random() < 0.28) {
-        // Erro proposital no modo amador
-        this.touches++;
-        this.sideWithBall = 'player';
-        this.lastHitter = 'cpu';
-        this.tableBouncesThisTurn = 0;
-        this.lastBouncedSide = null;
-
-        if (Math.random() < 0.5) {
-          this.launchBallToTarget(this.ball.position, new THREE.Vector3(0, 0.75, 0), 0.7);
-        } else {
-          const outX = (Math.random() < 0.5 ? -1 : 1) * (CONFIG.tableWidth / 2 + 0.5);
-          this.launchBallToTarget(this.ball.position, new THREE.Vector3(outX, 0.4, 1.2), 0.8);
-        }
-
         sounds.playKick();
         this.cpuMesh.userData.kickTimer = 0.35;
         this.updateHUD();
@@ -4903,13 +5001,13 @@ class FutmesaGame {
       this.tableBouncesThisTurn = 0;
       this.lastBouncedSide = null;
 
-      const spread = isAmador ? 0.5 : 0.80;
+      const spread = ai.spread;
       const rndX = (Math.random() - 0.5) * (CONFIG.tableWidth * spread);
       // Alvo sempre no lado POSITIVO (lado do jogador)
       const rndZ = 0.7 + Math.random() * 1.1;
       const rndY = this.getTableHeightAtZ(rndZ) || 0.76;
 
-      const flightDuration = isAmador ? (0.95 + Math.random() * 0.15) : (0.72 + Math.random() * 0.1);
+      const flightDuration = ai.flightMin + Math.random() * ai.flightVar;
       this.launchBallToTarget(this.ball.position, new THREE.Vector3(rndX, rndY, rndZ), flightDuration);
 
       sounds.playKick();
@@ -4955,43 +5053,27 @@ class FutmesaGame {
     this.updateHUD();
 
     if (this.scorePlayer >= CONFIG.winningPoints && (this.scorePlayer - this.scoreCpu) >= 2) {
-      if (!this.isOnline && this.account) {
-        this.account.stats.wins++;
-        this.account.stats.matchesPlayed++;
-        this.account.activeMatch = null;
-        this.isMatchActive = false;
-        this.saveAccount();
-        this.applyAccountToUI();
+      if (!this.isOnline) {
+        this.handleOfflineMatchEnd(true, p1Label, p2Label);
+        return;
       }
       setTimeout(() => {
         this.showBanner(`🏆 ${p1Label} É O CAMPEÃO! 🥇`, 'Parabéns pela vitória espetacular!');
         setTimeout(() => {
           this.resetMatch();
-          if (!this.isOnline && document.getElementById('start-overlay').style.display === 'none') {
-            this.isMatchActive = true;
-            this.saveProgress();
-          }
         }, 4000);
       }, 1900);
       return;
     }
     if (this.scoreCpu >= CONFIG.winningPoints && (this.scoreCpu - this.scorePlayer) >= 2) {
-      if (!this.isOnline && this.account) {
-        this.account.stats.losses++;
-        this.account.stats.matchesPlayed++;
-        this.account.activeMatch = null;
-        this.isMatchActive = false;
-        this.saveAccount();
-        this.applyAccountToUI();
+      if (!this.isOnline) {
+        this.handleOfflineMatchEnd(false, p1Label, p2Label);
+        return;
       }
       setTimeout(() => {
-        this.showBanner(`🏆 ${p2Label} VENCEU!`, this.isOnline ? 'Grande partida online!' : 'O PLAYER2 venceu. Tente novamente!');
+        this.showBanner(`🏆 ${p2Label} VENCEU!`, 'Grande partida online!');
         setTimeout(() => {
           this.resetMatch();
-          if (!this.isOnline && document.getElementById('start-overlay').style.display === 'none') {
-            this.isMatchActive = true;
-            this.saveProgress();
-          }
         }, 4000);
       }, 1900);
       return;
@@ -5607,7 +5689,7 @@ class FutmesaGame {
   pauseGame() {
     if (this.isPaused) return;
     this.isPaused = true;
-    if (!this.isOnline && this.isMatchActive) {
+    if (!this.isOnline && this.isMatchActive && this.gameMode !== 'career') {
       this.saveProgress();
     }
     this.keys = {};
@@ -5620,6 +5702,12 @@ class FutmesaGame {
     }
     const mobileControls = document.getElementById('mobile-controls');
     if (mobileControls) mobileControls.classList.remove('visible');
+    const warnEl = document.getElementById('pause-career-warning');
+    if (warnEl) {
+      warnEl.style.display = (!this.isOnline && this.gameMode === 'career' && this.isMatchActive && !this.matchSettled)
+        ? 'block'
+        : 'none';
+    }
     const pauseOverlay = document.getElementById('pause-overlay');
     if (pauseOverlay) pauseOverlay.style.display = 'flex';
   }
@@ -5642,6 +5730,25 @@ class FutmesaGame {
     this.keys = {};
     this.joystickInput.x = 0;
     this.joystickInput.y = 0;
+    const pauseOverlay = document.getElementById('pause-overlay');
+    if (pauseOverlay) pauseOverlay.style.display = 'none';
+    const mobileControls = document.getElementById('mobile-controls');
+    if (mobileControls) mobileControls.classList.remove('visible');
+
+    // Abandonar partida válida do modo Carreira conta como derrota
+    if (!this.isOnline && this.gameMode === 'career' && this.isMatchActive && !this.matchSettled && this.account) {
+      this.matchSettled = true;
+      this.isMatchActive = false;
+      this.account.stats.losses++;
+      this.account.stats.matchesPlayed++;
+      this.account.activeMatch = null;
+      const outcome = CareerSystem.applyMatchOutcome(this.account.career, false, this.currentMatchId);
+      this.saveAccount();
+      this.applyAccountToUI();
+      this.showCareerResultOverlay(outcome, true, false);
+      return;
+    }
+
     if (!this.isOnline && this.isMatchActive) {
       this.saveProgress();
       this.isMatchActive = false;
@@ -5655,14 +5762,22 @@ class FutmesaGame {
       if (p1El) p1El.innerText = `🇧🇷 ${this.getPlayerNick().toUpperCase()}`;
       if (p2El) p2El.innerText = '🤖 COMPUTADOR';
     }
-    const pauseOverlay = document.getElementById('pause-overlay');
-    if (pauseOverlay) pauseOverlay.style.display = 'none';
-    const mobileControls = document.getElementById('mobile-controls');
-    if (mobileControls) mobileControls.classList.remove('visible');
+    const playModeOverlay = document.getElementById('play-mode-overlay');
+    if (playModeOverlay) playModeOverlay.style.display = 'none';
     const diffOverlay = document.getElementById('difficulty-overlay');
     if (diffOverlay) diffOverlay.style.display = 'none';
     const arenaOverlay = document.getElementById('arena-overlay');
     if (arenaOverlay) arenaOverlay.style.display = 'none';
+    const resultOverlay = document.getElementById('career-result-overlay');
+    if (resultOverlay) resultOverlay.style.display = 'none';
+
+    // Se ainda não concluiu o treinamento obrigatório, retoma direto no treinamento
+    if (this.account && this.account.career && !this.account.career.trainingCompleted) {
+      this.resetMatch();
+      this.openMandatoryTraining();
+      return;
+    }
+
     const startOverlay = document.getElementById('start-overlay');
     if (startOverlay) startOverlay.style.display = 'flex';
     this.resetMatch();
@@ -5682,7 +5797,11 @@ class FutmesaGame {
       if (!parsed || typeof parsed.nick !== 'string' || !parsed.nick.trim()) return null;
       parsed.nick = parsed.nick.trim().slice(0, 14);
       parsed.stats = parsed.stats || { matchesPlayed: 0, wins: 0, losses: 0, totalPointsScored: 0 };
-      parsed.preferences = parsed.preferences || { difficulty: 'amador', arena: 'gym' };
+      parsed.preferences = parsed.preferences || { difficulty: 'amador', arena: 'backyard' };
+      const hasLegacy = (parsed.stats.matchesPlayed || 0) > 0;
+      parsed.career = window.CareerSystem
+        ? CareerSystem.normalizeCareer(parsed.career, hasLegacy)
+        : parsed.career;
       return parsed;
     } catch (e) {
       return null;
@@ -5744,13 +5863,25 @@ class FutmesaGame {
 
     const saveOnExit = () => {
       if (!this.isOnline && this.isMatchActive) {
-        this.saveProgress();
+        if (this.gameMode === 'career' && !this.matchSettled && this.account) {
+          this.matchSettled = true;
+          this.isMatchActive = false;
+          this.account.stats.losses++;
+          this.account.stats.matchesPlayed++;
+          this.account.activeMatch = null;
+          CareerSystem.applyMatchOutcome(this.account.career, false, this.currentMatchId);
+          this.saveAccount();
+        } else if (this.gameMode !== 'career') {
+          this.saveProgress();
+        }
       }
     };
     window.addEventListener('beforeunload', saveOnExit);
     window.addEventListener('pagehide', saveOnExit);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') saveOnExit();
+      if (document.visibilityState === 'hidden' && !this.isOnline && this.isMatchActive && this.gameMode !== 'career') {
+        this.saveProgress();
+      }
     });
 
     this.account = this.loadAccount();
@@ -5759,17 +5890,24 @@ class FutmesaGame {
       if (accountOverlay) accountOverlay.style.display = 'flex';
       if (nickInput) setTimeout(() => nickInput.focus(), 80);
     } else {
-      if (this.account.activeMatch) {
-        this.restoreSavedMatch(this.account.activeMatch);
-        this.isMatchActive = false; // Aguarda clique em Continuar ou Nova Partida no menu
-      }
       this.applyAccountToUI();
+      if (this.account.career && !this.account.career.trainingCompleted) {
+        if (this.account.activeMatch && this.account.activeMatch.gameMode === 'mandatory_training') {
+          this.restoreSavedMatch(this.account.activeMatch);
+          this.isMatchActive = false;
+        }
+        this.openMandatoryTraining();
+      } else if (this.account.activeMatch && this.account.activeMatch.gameMode !== 'career') {
+        this.restoreSavedMatch(this.account.activeMatch);
+        this.isMatchActive = false; // Aguarda clique em Continuar ou Jogar no menu
+      }
     }
   }
 
   createOrUpdateAccount(rawNick) {
     const cleanNick = rawNick.trim().slice(0, 14);
-    if (!this.account) {
+    const isNewAccount = !this.account;
+    if (isNewAccount) {
       this.account = {
         nick: cleanNick,
         createdAt: Date.now(),
@@ -5781,9 +5919,10 @@ class FutmesaGame {
           totalPointsScored: 0
         },
         preferences: {
-          difficulty: this.difficulty || 'amador',
-          arena: this.arena || 'gym'
+          difficulty: 'amador',
+          arena: 'backyard'
         },
+        career: window.CareerSystem ? CareerSystem.createDefaultCareer(false) : null,
         activeMatch: null
       };
     } else {
@@ -5796,7 +5935,12 @@ class FutmesaGame {
     const accountOverlay = document.getElementById('account-overlay');
     const startOverlay = document.getElementById('start-overlay');
     if (accountOverlay) accountOverlay.style.display = 'none';
-    if (startOverlay) startOverlay.style.display = 'flex';
+
+    if (this.account.career && !this.account.career.trainingCompleted) {
+      this.openMandatoryTraining();
+    } else if (startOverlay) {
+      startOverlay.style.display = 'flex';
+    }
   }
 
   applyAccountToUI() {
@@ -5811,6 +5955,25 @@ class FutmesaGame {
     if (nickEl) nickEl.innerText = `👤 ${nick}`;
     if (statsEl) statsEl.innerText = `${stats.wins || 0}V • ${stats.losses || 0}D • ${stats.totalPointsScored || 0} pts`;
 
+    if (this.account.career && window.CareerSystem) {
+      const progress = CareerSystem.getArenaProgress(this.account.career.trophies);
+      const summaryCard = document.getElementById('career-summary-card');
+      const trophiesEl = document.getElementById('menu-career-trophies');
+      const arenaEl = document.getElementById('menu-career-arena');
+      const fillEl = document.getElementById('menu-career-progress-fill');
+      const textEl = document.getElementById('menu-career-progress-text');
+
+      if (summaryCard) summaryCard.classList.add('visible');
+      if (trophiesEl) trophiesEl.innerText = `🏆 ${progress.trophies} Troféus`;
+      if (arenaEl) arenaEl.innerText = `${progress.current.icon} ${progress.current.name}`;
+      if (fillEl) fillEl.style.width = `${progress.percent.toFixed(1)}%`;
+      if (textEl) {
+        textEl.innerText = progress.isMaxArena
+          ? '👑 Arena máxima alcançada! Continue acumulando troféus.'
+          : `${progress.trophies} / ${progress.next.minTrophies} troféus para ${progress.next.icon} ${progress.next.name}`;
+      }
+    }
+
     if (!this.isOnline) {
       const p1El = document.getElementById('name-player');
       if (p1El) p1El.innerText = `🇧🇷 ${nick.toUpperCase()}`;
@@ -5823,8 +5986,10 @@ class FutmesaGame {
     const btnContinue = document.getElementById('btn-continue-match');
     if (btnContinue) {
       const m = this.account.activeMatch;
-      if (m && (m.scorePlayer > 0 || m.scoreCpu > 0 || m.touches > 0)) {
-        const arenaLabel = m.arena === 'beach' ? 'Praia' : 'Ginásio';
+      const canContinue = m && m.gameMode !== 'career' && (m.scorePlayer > 0 || m.scoreCpu > 0 || m.touches > 0);
+      if (canContinue) {
+        const arenaObj = window.CareerSystem ? CareerSystem.getArenaById(m.arena) : null;
+        const arenaLabel = arenaObj ? arenaObj.shortName : (m.arena === 'beach' ? 'Praia' : 'Ginásio');
         btnContinue.innerText = `▶ CONTINUAR (${m.scorePlayer} x ${m.scoreCpu} • ${arenaLabel})`;
         btnContinue.style.display = 'inline-block';
       } else {
@@ -5840,8 +6005,9 @@ class FutmesaGame {
       difficulty: this.difficulty,
       arena: this.arena
     };
-    if (!this.isOnline && this.isMatchActive) {
+    if (!this.isOnline && this.isMatchActive && this.gameMode !== 'career') {
       this.account.activeMatch = {
+        gameMode: this.gameMode,
         scorePlayer: this.scorePlayer,
         scoreCpu: this.scoreCpu,
         server: this.server,
@@ -5863,8 +6029,9 @@ class FutmesaGame {
 
   restoreSavedMatch(m) {
     if (!m) return;
+    this.gameMode = m.gameMode || 'training';
     this.setDifficulty(m.difficulty || 'amador');
-    this.setArena(m.arena || 'gym');
+    this.setArena(m.arena || 'backyard');
     this.scorePlayer = m.scorePlayer || 0;
     this.scoreCpu = m.scoreCpu || 0;
     this.server = m.server || 'player';
@@ -6169,6 +6336,417 @@ class FutmesaGame {
         if (st) st.innerText = `⌨️ Pressione a nova tecla para "${name}" (ESC para cancelar)`;
       });
     });
+  }
+
+  // --- MÉTODOS DO MODO CARREIRA, TREINAMENTO, TROFÉUS E BLOQUEIOS ---
+  isArenaUnlocked(arenaId) {
+    if (!this.account || !this.account.career) return arenaId === 'backyard';
+    return this.account.career.unlockedArenas.includes(arenaId);
+  }
+
+  isArenaPlayed(arenaId) {
+    if (!this.account || !this.account.career) return arenaId === 'backyard';
+    return this.account.career.playedArenas.includes(arenaId);
+  }
+
+  openMandatoryTraining() {
+    this.gameMode = 'mandatory_training';
+    const startOverlay = document.getElementById('start-overlay');
+    const playModeOverlay = document.getElementById('play-mode-overlay');
+    const diffOverlay = document.getElementById('difficulty-overlay');
+    const arenaOverlay = document.getElementById('arena-overlay');
+    const diffTitle = document.getElementById('difficulty-title');
+    const diffSub = document.getElementById('difficulty-subtitle');
+    const btnDiffBack = document.getElementById('btn-diff-back');
+
+    if (startOverlay) startOverlay.style.display = 'none';
+    if (playModeOverlay) playModeOverlay.style.display = 'none';
+    if (arenaOverlay) arenaOverlay.style.display = 'none';
+    if (diffTitle) diffTitle.innerText = '🎓 TREINAMENTO OBRIGATÓRIO';
+    if (diffSub) {
+      diffSub.innerText = 'Escolha Amador ou Avançado para jogar sua partida de estreia no Quintal dos Craques e liberar o Modo Carreira (não vale troféus):';
+    }
+    if (btnDiffBack) btnDiffBack.style.display = 'none';
+    if (diffOverlay) diffOverlay.style.display = 'flex';
+  }
+
+  refreshPlayModeOverlay() {
+    if (!this.account || !this.account.career || !window.CareerSystem) return;
+    const career = this.account.career;
+    const arena = CareerSystem.getArenaForTrophies(career.trophies);
+    const metaEl = document.getElementById('career-mode-meta');
+    if (metaEl) {
+      metaEl.innerText = `${arena.icon} ${arena.name} • Dificuldade: ${arena.difficultyLabel} • 🏆 ${career.trophies}`;
+    }
+  }
+
+  refreshTrainingArenaCards() {
+    if (!window.CareerSystem) return;
+    const arenas = CareerSystem.getArenas();
+    arenas.forEach((arena) => {
+      const card = document.getElementById(`btn-arena-${arena.id}`);
+      if (!card) return;
+      const unlocked = this.isArenaPlayed(arena.id);
+      card.classList.toggle('locked', !unlocked);
+      const badge = card.querySelector('.arena-lock-badge');
+      if (badge) {
+        badge.innerText = this.isArenaUnlocked(arena.id)
+          ? '🔒 Dispute 1 partida na Carreira primeiro'
+          : `🔒 Desbloqueia com ${arena.minTrophies} 🏆`;
+      }
+    });
+  }
+
+  refreshMultiplayerArenaChips() {
+    if (!this.mpArenaChips) return;
+    const career = this.account && this.account.career;
+    const fallbackArena = (career && this.isArenaUnlocked(career.currentArena)) ? career.currentArena : 'backyard';
+    if (!this.isArenaUnlocked(this.selectedMpArena)) {
+      this.selectedMpArena = fallbackArena;
+    }
+
+    this.mpArenaChips.forEach(({ el, arena }) => {
+      const unlocked = this.isArenaUnlocked(arena);
+      const arenaObj = window.CareerSystem ? CareerSystem.getArenaById(arena) : null;
+      const baseLabel = arenaObj ? `${arenaObj.icon} ${arenaObj.shortName}` : el.innerText;
+      el.classList.toggle('locked', !unlocked);
+      el.disabled = !unlocked;
+      el.innerText = unlocked ? baseLabel : `🔒 ${baseLabel}`;
+      el.title = unlocked
+        ? `Selecionar ${arenaObj ? arenaObj.name : arena}`
+        : `Desbloqueie na Carreira com ${arenaObj ? arenaObj.minTrophies : 0} troféus`;
+      el.classList.toggle('selected', unlocked && this.selectedMpArena === arena);
+    });
+  }
+
+  startCareerMatch() {
+    if (!this.account || !this.account.career || !window.CareerSystem) return;
+    if (!this.account.career.trainingCompleted) {
+      this.openMandatoryTraining();
+      return;
+    }
+    const career = this.account.career;
+    const arena = CareerSystem.getArenaForTrophies(career.trophies);
+    if (!career.playedArenas.includes(arena.id)) {
+      career.playedArenas.push(arena.id);
+      this.saveAccount();
+    }
+    this.startArenaMatch(arena.id, 'career', arena.difficultyKey);
+  }
+
+  startArenaMatch(arenaType, mode, difficultyLevel) {
+    this.gameMode = mode || 'training';
+    this.currentMatchId = `match_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    this.matchSettled = false;
+
+    if (this.account) {
+      this.account.activeMatch = null;
+      if (this.account.career && mode === 'career' && !this.account.career.playedArenas.includes(arenaType)) {
+        this.account.career.playedArenas.push(arenaType);
+      }
+    }
+
+    this.setDifficulty(difficultyLevel);
+    this.setArena(arenaType);
+    this.resetMatch();
+    this.isMatchActive = true;
+    this.isPaused = false;
+    this.saveProgress();
+
+    const startOverlay = document.getElementById('start-overlay');
+    const playModeOverlay = document.getElementById('play-mode-overlay');
+    const diffOverlay = document.getElementById('difficulty-overlay');
+    const arenaOverlay = document.getElementById('arena-overlay');
+    if (startOverlay) startOverlay.style.display = 'none';
+    if (playModeOverlay) playModeOverlay.style.display = 'none';
+    if (diffOverlay) diffOverlay.style.display = 'none';
+    if (arenaOverlay) arenaOverlay.style.display = 'none';
+
+    if (this.isTouchDevice) {
+      const mobileControls = document.getElementById('mobile-controls');
+      if (mobileControls) mobileControls.classList.add('visible');
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    } else if (this.canvas.requestPointerLock) {
+      this.canvas.requestPointerLock();
+    }
+  }
+
+  handleOfflineMatchEnd(won, p1Label, p2Label) {
+    if (this.matchSettled) return;
+    this.matchSettled = true;
+    this.isMatchActive = false;
+
+    let careerOutcome = null;
+    let trainingJustCompleted = false;
+
+    if (this.account) {
+      if (won) this.account.stats.wins++;
+      else this.account.stats.losses++;
+      this.account.stats.matchesPlayed++;
+      this.account.activeMatch = null;
+
+      if (this.gameMode === 'mandatory_training' && this.account.career) {
+        this.account.career.trainingCompleted = true;
+        this.account.career.trophies = 0;
+        this.account.career.currentArena = 'backyard';
+        if (!this.account.career.unlockedArenas.includes('backyard')) {
+          this.account.career.unlockedArenas.push('backyard');
+        }
+        if (!this.account.career.playedArenas.includes('backyard')) {
+          this.account.career.playedArenas.push('backyard');
+        }
+        trainingJustCompleted = true;
+      } else if (this.gameMode === 'career' && this.account.career && window.CareerSystem) {
+        careerOutcome = CareerSystem.applyMatchOutcome(this.account.career, won, this.currentMatchId);
+      }
+
+      this.saveAccount();
+      this.applyAccountToUI();
+    }
+
+    const bannerTitle = won ? `🏆 ${p1Label} VENCEU! 🥇` : `FIM DE PARTIDA!`;
+    const bannerSub = trainingJustCompleted
+      ? 'Treinamento concluído! Modo Carreira liberado!'
+      : (won ? 'Parabéns pela vitória!' : `${p2Label} venceu esta partida.`);
+    this.showBanner(bannerTitle, bannerSub);
+
+    setTimeout(() => {
+      if (document.pointerLockElement === this.canvas && document.exitPointerLock) {
+        document.exitPointerLock();
+      }
+      const mobileControls = document.getElementById('mobile-controls');
+      if (mobileControls) mobileControls.classList.remove('visible');
+      this.showCareerResultOverlay(careerOutcome, false, trainingJustCompleted, won);
+    }, 1700);
+  }
+
+  animateTrophyNumber(el, from, to, suffix = '') {
+    if (!el) return;
+    if (from === to) {
+      el.innerText = `${to}${suffix}`;
+      return;
+    }
+    const start = performance.now();
+    const duration = 680;
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const val = Math.round(from + (to - from) * eased);
+      el.innerText = `${val}${suffix}`;
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  showCareerResultOverlay(outcome, abandoned = false, trainingJustCompleted = false, rawWon = false) {
+    const overlay = document.getElementById('career-result-overlay');
+    if (!overlay) return;
+
+    const titleEl = document.getElementById('result-title');
+    const scorePill = document.getElementById('result-score-pill');
+    const trophyBox = document.getElementById('result-trophy-box');
+    const deltaEl = document.getElementById('result-delta');
+    const totalEl = document.getElementById('result-total');
+    const streakBadge = document.getElementById('result-streak-badge');
+    const protectedBadge = document.getElementById('result-protected-badge');
+    const unlockBox = document.getElementById('result-unlock-box');
+    const unlockIcon = document.getElementById('result-unlock-icon');
+    const unlockTitle = document.getElementById('result-unlock-title');
+    const unlockName = document.getElementById('result-unlock-name');
+    const progressWrap = document.getElementById('result-progress-wrapper');
+    const progressFill = document.getElementById('result-progress-fill');
+    const progressText = document.getElementById('result-progress-text');
+    const btnAgain = document.getElementById('btn-result-again');
+
+    const arenaObj = window.CareerSystem ? CareerSystem.getArenaById(this.arena) : null;
+    const arenaLabel = arenaObj ? `${arenaObj.icon} ${arenaObj.name}` : this.arena;
+
+    if (streakBadge) streakBadge.style.display = 'none';
+    if (protectedBadge) protectedBadge.style.display = 'none';
+    if (unlockBox) {
+      unlockBox.style.display = 'none';
+      unlockBox.classList.remove('legends');
+    }
+
+    if (trainingJustCompleted) {
+      if (titleEl) titleEl.innerText = '🎓 TREINAMENTO CONCLUÍDO!';
+      if (scorePill) scorePill.innerText = `${this.scorePlayer} x ${this.scoreCpu} • ${arenaLabel}`;
+      if (trophyBox) trophyBox.style.display = 'flex';
+      if (deltaEl) {
+        deltaEl.className = 'result-delta neutral';
+        deltaEl.innerText = '0 🏆';
+      }
+      if (totalEl) totalEl.innerText = 'Total: 0 Troféus';
+      if (unlockBox) {
+        unlockBox.style.display = 'flex';
+        if (unlockIcon) unlockIcon.innerText = '🏆';
+        if (unlockTitle) unlockTitle.innerText = 'MODO CARREIRA LIBERADO!';
+        if (unlockName) unlockName.innerText = 'Você começou sua jornada no Quintal dos Craques!';
+      }
+      const prog = window.CareerSystem ? CareerSystem.getArenaProgress(0) : null;
+      if (progressWrap && prog) {
+        progressWrap.style.display = 'block';
+        if (progressFill) progressFill.style.width = '0%';
+        if (progressText) progressText.innerText = `0 / ${prog.next.minTrophies} troféus para ${prog.next.icon} ${prog.next.name}`;
+      }
+      if (btnAgain) btnAgain.innerText = '🏆 INICIAR CARREIRA';
+      overlay.style.display = 'flex';
+      return;
+    }
+
+    if (this.gameMode === 'training' || !outcome) {
+      if (titleEl) titleEl.innerText = rawWon ? '🎯 VITÓRIA NO TREINO!' : '🎯 TREINO FINALIZADO';
+      if (scorePill) scorePill.innerText = `${this.scorePlayer} x ${this.scoreCpu} • ${arenaLabel}`;
+      if (trophyBox) trophyBox.style.display = 'flex';
+      if (deltaEl) {
+        deltaEl.className = 'result-delta neutral';
+        deltaEl.innerText = 'TREINO';
+      }
+      if (totalEl) totalEl.innerText = 'Não altera troféus nem sequência';
+      if (progressWrap) progressWrap.style.display = 'none';
+      if (btnAgain) btnAgain.innerText = '▶ TREINAR NOVAMENTE';
+      overlay.style.display = 'flex';
+      return;
+    }
+
+    // Modo Carreira
+    if (titleEl) {
+      if (abandoned) titleEl.innerText = '⚠️ PARTIDA ABANDONADA';
+      else titleEl.innerText = outcome.won ? '🏆 VITÓRIA NA CARREIRA!' : '💔 DERROTA NA CARREIRA';
+    }
+    if (scorePill) {
+      scorePill.innerText = abandoned
+        ? `Abandono contado como derrota • ${arenaLabel}`
+        : `${this.scorePlayer} x ${this.scoreCpu} • ${arenaLabel}`;
+    }
+    if (trophyBox) trophyBox.style.display = 'flex';
+    if (deltaEl) {
+      if (outcome.delta > 0) {
+        deltaEl.className = 'result-delta gain';
+        deltaEl.innerText = `+${outcome.delta} 🏆`;
+      } else if (outcome.delta < 0) {
+        deltaEl.className = 'result-delta loss';
+        deltaEl.innerText = `${outcome.delta} 🏆`;
+      } else {
+        deltaEl.className = 'result-delta neutral';
+        deltaEl.innerText = `0 🏆`;
+      }
+    }
+    if (totalEl) {
+      this.animateTrophyNumber(totalEl, outcome.previousTrophies, outcome.newTrophies, ' Troféus');
+    }
+
+    if (outcome.streakTriggered && streakBadge) {
+      streakBadge.style.display = 'block';
+    }
+    if (outcome.isProtected && protectedBadge) {
+      protectedBadge.innerText = `🛡️ ARENA PROTEGIDA! Seus troféus não caem abaixo de ${outcome.protectionFloor} 🏆.`;
+      protectedBadge.style.display = 'block';
+    }
+
+    if (outcome.arenaUnlocked && unlockBox) {
+      unlockBox.style.display = 'flex';
+      if (outcome.reachedLegends) {
+        unlockBox.classList.add('legends');
+        if (unlockIcon) unlockIcon.innerText = '👑';
+        if (unlockTitle) unlockTitle.innerText = 'CONQUISTA MÁXIMA ALCANÇADA!';
+        if (unlockName) unlockName.innerText = '🏆 ARENA DAS LENDAS! Você chegou ao topo do Futmesa!';
+      } else {
+        if (unlockIcon) unlockIcon.innerText = outcome.newArena.icon;
+        if (unlockTitle) unlockTitle.innerText = 'NOVA ARENA DESBLOQUEADA!';
+        if (unlockName) unlockName.innerText = `${outcome.newArena.name} (${outcome.newArena.minTrophies} 🏆)`;
+      }
+    }
+
+    if (progressWrap && outcome.progress) {
+      progressWrap.style.display = 'block';
+      if (progressFill) progressFill.style.width = `${outcome.progress.percent.toFixed(1)}%`;
+      if (progressText) {
+        progressText.innerText = outcome.progress.isMaxArena
+          ? `👑 Nível máximo! ${outcome.newTrophies} troféus acumulados.`
+          : `${outcome.newTrophies} / ${outcome.progress.next.minTrophies} troféus para ${outcome.progress.next.icon} ${outcome.progress.next.name}`;
+      }
+    }
+
+    if (btnAgain) {
+      btnAgain.innerText = outcome.arenaUnlocked
+        ? `▶ JOGAR EM ${outcome.newArena.shortName.toUpperCase()}`
+        : '▶ PRÓXIMA PARTIDA';
+    }
+    overlay.style.display = 'flex';
+  }
+
+  openTrophyRoad() {
+    if (!this.account || !this.account.career || !window.CareerSystem) return;
+    const startOverlay = document.getElementById('start-overlay');
+    const roadOverlay = document.getElementById('trophy-road-overlay');
+    const listEl = document.getElementById('trophy-road-list');
+    const totalEl = document.getElementById('trophy-road-total');
+    const scrollEl = document.getElementById('trophy-road-scroll');
+    if (!roadOverlay || !listEl) return;
+
+    if (startOverlay) startOverlay.style.display = 'none';
+
+    const career = this.account.career;
+    const trophies = career.trophies;
+    const currentArena = CareerSystem.getArenaForTrophies(trophies);
+    if (totalEl) totalEl.innerText = `🏆 ${trophies} Troféus`;
+
+    const arenasDesc = [...CareerSystem.getArenas()].reverse(); // Topo (6) até Base (1)
+    listEl.innerHTML = '';
+
+    arenasDesc.forEach((arena, idx) => {
+      const isCurrent = arena.id === currentArena.id;
+      const isUnlocked = career.unlockedArenas.includes(arena.id) || trophies >= arena.minTrophies;
+
+      const node = document.createElement('div');
+      node.className = `trophy-road-node ${isCurrent ? 'current' : (isUnlocked ? 'unlocked' : 'locked')}`;
+      if (isCurrent) node.id = 'trophy-road-current-node';
+
+      const statusClass = isCurrent ? 'current' : (isUnlocked ? 'done' : 'locked');
+      const statusText = isCurrent ? '📍 VOCÊ ESTÁ AQUI' : (isUnlocked ? '✅ Conquistada' : '🔒 Bloqueada');
+
+      node.innerHTML = `
+        <div class="trophy-road-art" style="background: ${arena.bgGradient};">${isUnlocked ? arena.icon : '🔒'}</div>
+        <div class="trophy-road-info">
+          <div class="trophy-road-title-row">
+            <span class="trophy-road-name">Arena ${arena.index}: ${arena.name}</span>
+            <span class="trophy-road-req">🏆 ${arena.minTrophies}+</span>
+          </div>
+          <div class="trophy-road-desc">${arena.description} • IA: <strong>${arena.difficultyLabel}</strong></div>
+        </div>
+        <div class="trophy-road-status ${statusClass}">${statusText}</div>
+      `;
+      listEl.appendChild(node);
+
+      // Barra conectora vertical entre esta arena (superior) e a arena abaixo dela
+      if (idx < arenasDesc.length - 1) {
+        const lowerArena = arenasDesc[idx + 1];
+        const span = Math.max(1, arena.minTrophies - lowerArena.minTrophies);
+        const filled = Math.max(0, Math.min(span, trophies - lowerArena.minTrophies));
+        const pct = (filled / span) * 100;
+
+        const conn = document.createElement('div');
+        conn.className = 'trophy-road-connector';
+        conn.innerHTML = `
+          <div class="trophy-road-bar-bg">
+            <div class="trophy-road-bar-fill" style="height: ${pct.toFixed(1)}%;"></div>
+          </div>
+          <span class="trophy-road-span-label">${lowerArena.minTrophies} → ${arena.minTrophies} 🏆 (${filled}/${span})</span>
+        `;
+        listEl.appendChild(conn);
+      }
+    });
+
+    roadOverlay.style.display = 'flex';
+    setTimeout(() => {
+      const currentNode = document.getElementById('trophy-road-current-node');
+      if (currentNode && scrollEl) {
+        currentNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 60);
   }
 }
 

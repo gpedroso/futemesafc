@@ -171,12 +171,12 @@ class MultiplayerManager {
       const item = document.createElement('div');
       item.className = 'public-room-item';
       const arenaLabels = {
-        gym: '🏟️ Ginásio',
+        backyard: '🏡 Quintal dos Craques',
         beach: '🏖️ Praia',
-        backyard: '🏡 Quintal',
-        airplane: '✈️ Avião',
-        legends: '🏆 Lendas',
-        street: '🏙️ Ruas'
+        street: '🏙️ Desafio das Ruas',
+        gym: '🏟️ Ginásio Olímpico',
+        airplane: '✈️ Desafio nas Alturas',
+        legends: '🏆 Arena das Lendas'
       };
       const arenaLabel = arenaLabels[room.arena] || '🏟️ Ginásio';
       item.innerHTML = `

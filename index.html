@@ -1347,6 +1347,419 @@
         font-size: 15px;
       }
     }
+
+    /* --- MODO CARREIRA, TROFÉUS & ARENAS --- */
+    .career-summary-card {
+      display: none;
+      width: 100%;
+      max-width: 520px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      flex-direction: column;
+      gap: 8px;
+    }
+    .career-summary-card.visible {
+      display: flex;
+    }
+    .career-summary-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .career-trophies-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(245, 158, 11, 0.12));
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+      font-weight: 900;
+      font-size: 15px;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .career-arena-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #e2e8f0;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .career-progress-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .career-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24, #4ade80);
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .career-summary-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .career-progress-text {
+      font-size: 12px;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+    .trophy-road-btn {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0f172a;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+      transition: transform 0.15s;
+      touch-action: manipulation;
+    }
+    .trophy-road-btn:hover {
+      transform: translateY(-1px) scale(1.03);
+    }
+    .diff-card.career-mode {
+      border-color: rgba(251, 191, 36, 0.5);
+    }
+    .diff-card.career-mode:hover {
+      border-color: #fbbf24;
+      box-shadow: 0 20px 50px rgba(251, 191, 36, 0.28);
+    }
+    .diff-card.career-mode .diff-btn {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0f172a;
+    }
+    .diff-card.training-mode {
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .diff-card.training-mode:hover {
+      border-color: #38bdf8;
+      box-shadow: 0 20px 50px rgba(56, 189, 248, 0.25);
+    }
+    .diff-card.training-mode .diff-btn {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #0f172a;
+    }
+    .diff-card.locked {
+      opacity: 0.46;
+      filter: grayscale(0.75);
+      cursor: not-allowed;
+      border-style: dashed;
+      border-color: rgba(148, 163, 184, 0.4);
+      pointer-events: none;
+    }
+    .diff-card .arena-lock-badge {
+      display: none;
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .diff-card.locked .arena-lock-badge {
+      display: inline-block;
+    }
+    .mp-chip.locked {
+      opacity: 0.42;
+      cursor: not-allowed;
+      filter: grayscale(0.8);
+      border-style: dashed;
+    }
+    .pause-career-warning {
+      display: none;
+      margin-bottom: 14px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      max-width: 380px;
+    }
+
+    /* Caminho dos Troféus */
+    .trophy-road-header {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .trophy-road-scroll {
+      width: 100%;
+      max-width: 680px;
+      max-height: 68vh;
+      overflow-y: auto;
+      padding: 14px 16px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      scroll-behavior: smooth;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+    }
+    .trophy-road-list {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+    .trophy-road-node {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+      position: relative;
+    }
+    .trophy-road-node.unlocked {
+      border-color: rgba(74, 222, 128, 0.5);
+      background: rgba(34, 197, 94, 0.08);
+    }
+    .trophy-road-node.current {
+      border-color: #fbbf24;
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(15, 23, 42, 0.85));
+      box-shadow: 0 0 28px rgba(251, 191, 36, 0.28);
+    }
+    .trophy-road-node.locked {
+      opacity: 0.58;
+      filter: grayscale(0.55);
+    }
+    .trophy-road-art {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .trophy-road-info {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+    }
+    .trophy-road-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .trophy-road-name {
+      font-size: 16px;
+      font-weight: 900;
+      color: #fff;
+    }
+    .trophy-road-req {
+      font-size: 12px;
+      font-weight: 900;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .trophy-road-desc {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+    .trophy-road-status {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .trophy-road-status.done {
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+    .trophy-road-status.current {
+      background: #fbbf24;
+      color: #0f172a;
+    }
+    .trophy-road-status.locked {
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    .trophy-road-connector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 4px 0;
+    }
+    .trophy-road-bar-bg {
+      width: 10px;
+      height: 46px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .trophy-road-bar-fill {
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(180deg, #4ade80, #fbbf24);
+      border-radius: 999px;
+      transition: height 0.5s ease;
+    }
+    .trophy-road-span-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+
+    /* Tela de Resultado da Partida (Carreira / Treinamento) */
+    .career-result-card {
+      width: 100%;
+      max-width: 480px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid rgba(251, 191, 36, 0.45);
+      border-radius: 22px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+      animation: resultPopIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes resultPopIn {
+      from { opacity: 0; transform: scale(0.92) translateY(14px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .result-score-pill {
+      font-size: 15px;
+      font-weight: 900;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 5px 16px;
+      border-radius: 999px;
+    }
+    .result-trophy-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 12px 20px;
+      border-radius: 16px;
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      width: 100%;
+    }
+    .result-delta {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+    .result-delta.gain { color: #4ade80; }
+    .result-delta.loss { color: #f87171; }
+    .result-delta.neutral { color: #fde68a; }
+    .result-total {
+      font-size: 16px;
+      font-weight: 800;
+      color: #fde68a;
+    }
+    .result-badge-highlight {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 900;
+      display: none;
+    }
+    .result-badge-highlight.streak {
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.25), rgba(251, 191, 36, 0.2));
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+    }
+    .result-badge-highlight.protected {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid #38bdf8;
+      color: #bae6fd;
+    }
+    .result-unlock-box {
+      display: none;
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.25), rgba(34, 197, 94, 0.2));
+      border: 2px solid #fbbf24;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      animation: unlockPulse 1.4s ease-in-out infinite alternate;
+    }
+    .result-unlock-box.legends {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.38), rgba(217, 119, 6, 0.35));
+      border-color: #fde047;
+      box-shadow: 0 0 30px rgba(251, 191, 36, 0.45);
+    }
+    @keyframes unlockPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.02); }
+    }
+    .result-unlock-icon {
+      font-size: 38px;
+    }
+    .result-unlock-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #fde68a;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .result-unlock-name {
+      font-size: 20px;
+      font-weight: 900;
+      color: #ffffff;
+    }
   </style>
   <!-- Three.js UMD via CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1466,6 +1879,9 @@
   <div class="overlay-screen" id="pause-overlay">
     <h1>JOGO PAUSADO</h1>
     <p>Escolha uma opção para continuar:</p>
+    <div class="pause-career-warning" id="pause-career-warning">
+      ⚠️ Abandonar uma partida da Carreira conta como derrota (-20 troféus).
+    </div>
     <div class="pause-actions">
       <button class="start-btn" id="btn-pause-resume" type="button">CONTINUAR</button>
       <button class="pause-menu-btn" id="btn-pause-menu" type="button">VOLTAR AO MENU</button>
@@ -1494,9 +1910,22 @@
       <span class="account-stats-pill" id="account-stats-display">0V • 0D • 0 pts</span>
       <button class="account-edit-btn" id="btn-edit-nick" type="button">✏️ Trocar Nick</button>
     </div>
+    <div class="career-summary-card" id="career-summary-card">
+      <div class="career-summary-top">
+        <span class="career-trophies-pill" id="menu-career-trophies">🏆 0 Troféus</span>
+        <span class="career-arena-pill" id="menu-career-arena">🏡 Quintal dos Craques</span>
+      </div>
+      <div class="career-progress-track">
+        <div class="career-progress-fill" id="menu-career-progress-fill"></div>
+      </div>
+      <div class="career-summary-bottom">
+        <span class="career-progress-text" id="menu-career-progress-text">0 / 150 troféus para Praia</span>
+        <button class="trophy-road-btn" id="btn-open-trophy-road" type="button">🗺️ Caminho dos Troféus</button>
+      </div>
+    </div>
     <div class="start-actions">
       <button class="continue-btn" id="btn-continue-match" type="button">▶ CONTINUAR PARTIDA</button>
-      <button class="start-btn" id="start-btn">NOVA PARTIDA</button>
+      <button class="start-btn" id="start-btn">⚽ JOGAR</button>
       <button class="online-btn" id="btn-open-multiplayer" type="button">🌐 JOGAR ONLINE</button>
     </div>
 
@@ -1509,10 +1938,41 @@
     </div>
   </div>
 
-  <!-- 2. Tela de Seleção de Dificuldade -->
+  <!-- 1B. Menu Jogar (Carreira vs Treino) -->
+  <div class="overlay-screen" id="play-mode-overlay">
+    <h1>ESCOLHA O MODO</h1>
+    <p>Dispute troféus na Carreira ou pratique no Treino:</p>
+
+    <div class="difficulty-cards-container">
+      <div class="diff-card career-mode" id="btn-mode-career">
+        <div class="diff-icon">🏆</div>
+        <div class="diff-title">CARREIRA</div>
+        <div class="diff-desc" id="career-mode-desc">
+          Enfrente a IA na sua arena atual para conquistar troféus e subir no Caminho dos Troféus!
+        </div>
+        <div style="font-size:12px;font-weight:800;color:#fde68a;margin-bottom:10px;" id="career-mode-meta">
+          🏡 Quintal dos Craques • Dificuldade: Iniciante • 🏆 0
+        </div>
+        <button class="diff-btn" type="button">JOGAR CARREIRA</button>
+      </div>
+
+      <div class="diff-card training-mode" id="btn-mode-training">
+        <div class="diff-icon">🎯</div>
+        <div class="diff-title">TREINO</div>
+        <div class="diff-desc">
+          Pratique suas habilidades escolhendo Amador ou Avançado em qualquer arena onde você já jogou. Não vale troféus.
+        </div>
+        <button class="diff-btn" type="button">IR PARA TREINO</button>
+      </div>
+    </div>
+
+    <button class="mp-action-btn secondary" id="btn-playmode-back" type="button" style="margin-top: 16px;">⬅ Voltar ao Menu</button>
+  </div>
+
+  <!-- 2. Tela de Seleção de Dificuldade (Treinamento Obrigatório ou Treino) -->
   <div class="overlay-screen" id="difficulty-overlay">
-    <h1>ESCOLHA O NÍVEL</h1>
-    <p>Selecione a dificuldade da partida contra o Computador:</p>
+    <h1 id="difficulty-title">ESCOLHA O NÍVEL</h1>
+    <p id="difficulty-subtitle">Selecione a dificuldade da partida contra o Computador:</p>
 
     <div class="difficulty-cards-container">
       <div class="diff-card amador" id="btn-diff-amador">
@@ -1533,68 +1993,78 @@
         <button class="diff-btn">JOGAR NO AVANÇADO</button>
       </div>
     </div>
+
+    <button class="mp-action-btn secondary" id="btn-diff-back" type="button" style="margin-top: 16px;">⬅ Voltar</button>
   </div>
 
-  <!-- 3. Tela de Seleção de Arena (Ginásio vs Praia) -->
+  <!-- 3. Tela de Seleção de Arena (Treino) -->
   <div class="overlay-screen" id="arena-overlay">
     <h1>ESCOLHA A ARENA</h1>
-    <p>Selecione o cenário da partida:</p>
+    <p>Selecione uma arena já disputada para treinar:</p>
 
     <div class="difficulty-cards-container">
-      <div class="diff-card gym" id="btn-arena-gym">
-        <div class="diff-icon">🏟️</div>
-        <div class="diff-title">GINÁSIO OLÍMPICO</div>
+      <div class="diff-card backyard" id="btn-arena-backyard">
+        <div class="diff-icon">🏡</div>
+        <div class="diff-title">QUINTAL DOS CRAQUES</div>
         <div class="diff-desc">
-          Arena coberta profissional com refletores, quadra olímpica, arquibancadas 360° e torcida estilo EA FC.
+          Arena 1 (0 troféus). Partida no gramado verde do quintal com cerca viva, muro de tijolos e varanda.
         </div>
-        <button class="diff-btn">JOGAR NO GINÁSIO</button>
+        <span class="arena-lock-badge">🔒 Bloqueada</span>
+        <button class="diff-btn">TREINAR NO QUINTAL</button>
       </div>
 
       <div class="diff-card beach" id="btn-arena-beach">
         <div class="diff-icon">🏖️</div>
-        <div class="diff-title">PRAIA DE COPACABANA</div>
+        <div class="diff-title">PRAIA</div>
         <div class="diff-desc">
-          Dia ensolarado no Rio! Areia dourada com fitas da quadra, mar com ondas animadas, coqueiros, guarda-sóis e calçadão de Copacabana.
+          Arena 2 (150 troféus). Areia dourada de Copacabana, mar com ondas animadas, coqueiros e calçadão.
         </div>
-        <button class="diff-btn">JOGAR NA PRAIA</button>
-      </div>
-
-      <div class="diff-card backyard" id="btn-arena-backyard">
-        <div class="diff-icon">🏡</div>
-        <div class="diff-title">QUINTAL DA CASA</div>
-        <div class="diff-desc">
-          Partida no gramado verde do quintal! Cerca viva alta, caminho de pedras, varanda elevada com muro de pedra e céu azul.
-        </div>
-        <button class="diff-btn">JOGAR NO QUINTAL</button>
-      </div>
-
-      <div class="diff-card airplane" id="btn-arena-airplane">
-        <div class="diff-icon">✈️</div>
-        <div class="diff-title">EM CIMA DO AVIÃO</div>
-        <div class="diff-desc">
-          Futmesa radical no topo de um avião branco e vermelho acima das nuvens ao pôr do sol!
-        </div>
-        <button class="diff-btn">JOGAR NO AVIÃO</button>
-      </div>
-
-      <div class="diff-card legends" id="btn-arena-legends">
-        <div class="diff-icon">🏆</div>
-        <div class="diff-title">ARENA DAS LENDAS</div>
-        <div class="diff-desc">
-          Cenário grandioso e luxuoso com piso em mármore, tapete de gala, colunas douradas, troféus gigantes e chuva de confetes!
-        </div>
-        <button class="diff-btn">JOGAR NAS LENDAS</button>
+        <span class="arena-lock-badge">🔒 Desbloqueia com 150 🏆</span>
+        <button class="diff-btn">TREINAR NA PRAIA</button>
       </div>
 
       <div class="diff-card street" id="btn-arena-street">
         <div class="diff-icon">🏙️</div>
         <div class="diff-title">DESAFIO DAS RUAS</div>
         <div class="diff-desc">
-          Torneio urbano no asfalto! Quadra cercada por alambrado, muros grafitados, caixas de som, prédios e luzes do entardecer.
+          Arena 3 (300 troféus). Torneio urbano no asfalto com alambrado, grafites e torcida de rua.
         </div>
-        <button class="diff-btn">JOGAR NAS RUAS</button>
+        <span class="arena-lock-badge">🔒 Desbloqueia com 300 🏆</span>
+        <button class="diff-btn">TREINAR NAS RUAS</button>
+      </div>
+
+      <div class="diff-card gym" id="btn-arena-gym">
+        <div class="diff-icon">🏟️</div>
+        <div class="diff-title">GINÁSIO OLÍMPICO</div>
+        <div class="diff-desc">
+          Arena 4 (450 troféus). Quadra coberta profissional com refletores e arquibancadas 360°.
+        </div>
+        <span class="arena-lock-badge">🔒 Desbloqueia com 450 🏆</span>
+        <button class="diff-btn">TREINAR NO GINÁSIO</button>
+      </div>
+
+      <div class="diff-card airplane" id="btn-arena-airplane">
+        <div class="diff-icon">✈️</div>
+        <div class="diff-title">DESAFIO NAS ALTURAS</div>
+        <div class="diff-desc">
+          Arena 5 (500 troféus). Duelo radical em cima do avião acima das nuvens ao pôr do sol.
+        </div>
+        <span class="arena-lock-badge">🔒 Desbloqueia com 500 🏆</span>
+        <button class="diff-btn">TREINAR NAS ALTURAS</button>
+      </div>
+
+      <div class="diff-card legends" id="btn-arena-legends">
+        <div class="diff-icon">🏆</div>
+        <div class="diff-title">ARENA DAS LENDAS</div>
+        <div class="diff-desc">
+          Arena 6 (700 troféus). Mármore, tapete de gala, colunas douradas e chuva de confetes!
+        </div>
+        <span class="arena-lock-badge">🔒 Desbloqueia com 700 🏆</span>
+        <button class="diff-btn">TREINAR NAS LENDAS</button>
       </div>
     </div>
+
+    <button class="mp-action-btn secondary" id="btn-arena-back" type="button" style="margin-top: 16px;">⬅ Voltar</button>
   </div>
 
   <!-- 5. Menu Multiplayer Online -->
@@ -1616,12 +2086,12 @@
             <button class="mp-chip" id="chip-vis-private" type="button">🔒 Privada</button>
           </div>
           <div class="mp-btn-row" style="flex-wrap: wrap;">
-            <button class="mp-chip selected" id="chip-arena-gym" type="button">🏟️ Ginásio</button>
+            <button class="mp-chip selected" id="chip-arena-backyard" type="button">🏡 Quintal</button>
             <button class="mp-chip" id="chip-arena-beach" type="button">🏖️ Praia</button>
-            <button class="mp-chip" id="chip-arena-backyard" type="button">🏡 Quintal</button>
-            <button class="mp-chip" id="chip-arena-airplane" type="button">✈️ Avião</button>
-            <button class="mp-chip" id="chip-arena-legends" type="button">🏆 Lendas</button>
             <button class="mp-chip" id="chip-arena-street" type="button">🏙️ Ruas</button>
+            <button class="mp-chip" id="chip-arena-gym" type="button">🏟️ Ginásio</button>
+            <button class="mp-chip" id="chip-arena-airplane" type="button">✈️ Alturas</button>
+            <button class="mp-chip" id="chip-arena-legends" type="button">🏆 Lendas</button>
           </div>
           <button class="mp-action-btn green" id="btn-create-room" type="button">Criar Sala e Gerar Código</button>
 
@@ -1750,9 +2220,66 @@
     </div>
   </div>
 
+  <!-- 8. Caminho dos Troféus -->
+  <div class="overlay-screen" id="trophy-road-overlay">
+    <div class="trophy-road-header">
+      <div>
+        <h1 style="margin-bottom: 2px;">CAMINHO DOS TROFÉUS</h1>
+        <p style="margin-bottom: 0; font-size: 13px;">Acompanhe sua evolução pelas 6 arenas da Carreira</p>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span class="career-trophies-pill" id="trophy-road-total">🏆 0 Troféus</span>
+        <button class="mp-action-btn secondary" id="btn-trophy-road-back" type="button">⬅ Voltar</button>
+      </div>
+    </div>
+    <div class="trophy-road-scroll" id="trophy-road-scroll">
+      <div class="trophy-road-list" id="trophy-road-list"></div>
+    </div>
+  </div>
+
+  <!-- 9. Resultado da Partida (Carreira / Treinamento) -->
+  <div class="overlay-screen" id="career-result-overlay">
+    <div class="career-result-card">
+      <h1 id="result-title" style="margin-bottom: 0;">VITÓRIA!</h1>
+      <div class="result-score-pill" id="result-score-pill">11 x 6 • Quintal dos Craques</div>
+
+      <div class="result-trophy-box" id="result-trophy-box">
+        <div class="result-delta gain" id="result-delta">+30 🏆</div>
+        <div class="result-total" id="result-total">Total: 30 Troféus</div>
+      </div>
+
+      <div class="result-badge-highlight streak" id="result-streak-badge">
+        🔥 BÔNUS DE SEQUÊNCIA: +20 TROFÉUS! (2 vitórias seguidas)
+      </div>
+
+      <div class="result-badge-highlight protected" id="result-protected-badge">
+        🛡️ ARENA PROTEGIDA! Seus troféus não caem abaixo do piso da arena.
+      </div>
+
+      <div class="result-unlock-box" id="result-unlock-box">
+        <div class="result-unlock-icon" id="result-unlock-icon">🏖️</div>
+        <div class="result-unlock-title" id="result-unlock-title">NOVA ARENA DESBLOQUEADA!</div>
+        <div class="result-unlock-name" id="result-unlock-name">Praia</div>
+      </div>
+
+      <div style="width: 100%;" id="result-progress-wrapper">
+        <div class="career-progress-track">
+          <div class="career-progress-fill" id="result-progress-fill"></div>
+        </div>
+        <div class="career-progress-text" id="result-progress-text" style="margin-top: 6px;"></div>
+      </div>
+
+      <div class="mp-btn-row" style="justify-content: center; width: 100%; margin-top: 6px;">
+        <button class="start-btn" id="btn-result-again" type="button" style="padding: 12px 24px; font-size: 15px;">▶ PRÓXIMA PARTIDA</button>
+        <button class="mp-action-btn secondary" id="btn-result-menu" type="button" style="padding: 12px 18px; font-size: 14px;">🏠 MENU PRINCIPAL</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Three.js + PeerJS + MQTT.js -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js"></script>
+  <script src="career.js"></script>
   <script src="multiplayer.js"></script>
   <script src="game.js"></script>
   <script>
