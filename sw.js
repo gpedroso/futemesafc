@@ -1,7 +1,8 @@
-const CACHE_NAME = 'futmesa-3d-v13';
+const CACHE_NAME = 'futmesa-3d-v14';
 const APP_SHELL = [
   './',
   './index.html',
+  './powers.js',
   './career.js',
   './multiplayer.js',
   './game.js',

@@ -116,6 +116,55 @@ class SoundManager {
       osc.stop(t + i * 0.08 + 0.25);
     });
   }
+
+  playTeleport() {
+    if (!this.ctx || this.muted || this.volume <= 0) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(320, t);
+    osc.frequency.exponentialRampToValueAtTime(1280, t + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(480, t + 0.26);
+    gain.gain.setValueAtTime(0.32, t);
+    gain.gain.exponentialRampToValueAtTime(0.01, t + 0.28);
+    osc.connect(gain);
+    gain.connect(this.getOutputNode());
+    osc.start(t);
+    osc.stop(t + 0.29);
+  }
+
+  playRocketKick() {
+    if (!this.ctx || this.muted || this.volume <= 0) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(220, t);
+    osc.frequency.exponentialRampToValueAtTime(45, t + 0.28);
+    gain.gain.setValueAtTime(0.45, t);
+    gain.gain.exponentialRampToValueAtTime(0.01, t + 0.3);
+    osc.connect(gain);
+    gain.connect(this.getOutputNode());
+    osc.start(t);
+    osc.stop(t + 0.31);
+  }
+
+  playStratosphericKick() {
+    if (!this.ctx || this.muted || this.volume <= 0) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(190, t);
+    osc.frequency.exponentialRampToValueAtTime(920, t + 0.32);
+    gain.gain.setValueAtTime(0.36, t);
+    gain.gain.exponentialRampToValueAtTime(0.01, t + 0.34);
+    osc.connect(gain);
+    gain.connect(this.getOutputNode());
+    osc.start(t);
+    osc.stop(t + 0.35);
+  }
 }
 
 const sounds = new SoundManager();
@@ -150,6 +199,13 @@ class FutmesaGame {
     this.gameMode = 'training'; // 'mandatory_training' | 'career' | 'training'
     this.currentMatchId = null;
     this.matchSettled = false;
+    this.activePower = null;
+    this.powerCharges = 0;
+    this.armedPower = null;
+    this.powerParticles = [];
+    this.ballTrailType = null;
+    this.ballTrailTimer = 0;
+    this.ballTrailSpawnAccum = 0;
 
     // Estado da Conta e Progresso Salvo
     this.accountStorageKey = 'futmesa_account_v1';
@@ -4145,6 +4201,10 @@ class FutmesaGame {
       if (e.code === this.settings.keybinds.kick) {
         this.handlePlayerAction('kick');
       }
+
+      if (e.code === 'KeyC') {
+        this.activatePower();
+      }
     });
 
     window.addEventListener('keyup', (e) => {
@@ -4828,14 +4888,40 @@ class FutmesaGame {
       this.lastBouncedSide = null;
 
       const aimDir = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.mouseLook.yaw);
-      const targetZ = -1.1 + Math.min(0.4, Math.max(-0.55, aimDir.z));
+      let targetZ = -1.1 + Math.min(0.4, Math.max(-0.55, aimDir.z));
       const targetX = Math.max(-0.8, Math.min(0.8, aimDir.x * 2.4));
-      const targetY = this.getTableHeightAtZ(targetZ) || 0.76;
+      let flightDuration = 0.76;
+      let usedPower = null;
 
-      const flightDuration = 0.76;
+      if (!this.isOnline && this.gameMode === 'career' && this.armedPower) {
+        usedPower = this.armedPower;
+        this.armedPower = null;
+        if (usedPower === 'rocket') {
+          flightDuration = (window.POWERS_CONFIG && POWERS_CONFIG.powers.rocket.flightTime) || 0.34;
+          targetZ = -(CONFIG.tableLength / 2) + 0.45;
+          this.ballTrailType = 'fire';
+          this.ballTrailTimer = 0.9;
+        } else if (usedPower === 'stratospheric') {
+          flightDuration = (window.POWERS_CONFIG && POWERS_CONFIG.powers.stratospheric.flightTime) || 2.05;
+          targetZ = -(CONFIG.tableLength / 2) + 0.35;
+          this.ballTrailType = 'wind';
+          this.ballTrailTimer = 2.2;
+        }
+        this.updatePowerUI();
+      }
+
+      const targetY = this.getTableHeightAtZ(targetZ) || 0.76;
       this.launchBallToTarget(this.ball.position, new THREE.Vector3(targetX, targetY, targetZ), flightDuration);
 
-      sounds.playKick();
+      if (usedPower === 'rocket') {
+        sounds.playRocketKick();
+        this.spawnPowerParticles(this.ball.position, 0xf97316, 18, 3.8);
+      } else if (usedPower === 'stratospheric') {
+        sounds.playStratosphericKick();
+        this.spawnPowerParticles(this.ball.position, 0x38bdf8, 18, 3.2);
+      } else {
+        sounds.playKick();
+      }
       this.playerMesh.userData.kickTimer = 0.35;
       this.playerMesh.userData.kickSide = 'right';
       if (this.isOnline) {
@@ -5388,6 +5474,7 @@ class FutmesaGame {
         this.updateBeach(dt, timeInSeconds);
       } else if (this.arena === 'airplane') {
         this.updateAirplane(dt, timeInSeconds);
+        this.updatePowerEffects(dt);
       } else if (this.arena === 'legends') {
         this.updateLegends(dt, timeInSeconds);
       } else if (this.arena === 'street') {
@@ -5781,6 +5868,7 @@ class FutmesaGame {
     const startOverlay = document.getElementById('start-overlay');
     if (startOverlay) startOverlay.style.display = 'flex';
     this.resetMatch();
+    this.resetMatchPowerState();
     this.applyAccountToUI();
   }
 
@@ -5978,6 +6066,8 @@ class FutmesaGame {
       const p1El = document.getElementById('name-player');
       if (p1El) p1El.innerText = `🇧🇷 ${nick.toUpperCase()}`;
     }
+
+    this.renderPowerSelector();
 
     const mpInput = document.getElementById('mp-player-name');
     if (mpInput) mpInput.value = nick;
@@ -6449,6 +6539,7 @@ class FutmesaGame {
     this.setDifficulty(difficultyLevel);
     this.setArena(arenaType);
     this.resetMatch();
+    this.resetMatchPowerState();
     this.isMatchActive = true;
     this.isPaused = false;
     this.saveProgress();
@@ -6569,6 +6660,8 @@ class FutmesaGame {
       unlockBox.style.display = 'none';
       unlockBox.classList.remove('legends');
     }
+    const powerUnlockBox = document.getElementById('result-power-unlock-box');
+    if (powerUnlockBox) powerUnlockBox.style.display = 'none';
 
     if (trainingJustCompleted) {
       if (titleEl) titleEl.innerText = '🎓 TREINAMENTO CONCLUÍDO!';
@@ -6657,6 +6750,21 @@ class FutmesaGame {
         if (unlockIcon) unlockIcon.innerText = outcome.newArena.icon;
         if (unlockTitle) unlockTitle.innerText = 'NOVA ARENA DESBLOQUEADA!';
         if (unlockName) unlockName.innerText = `${outcome.newArena.name} (${outcome.newArena.minTrophies} 🏆)`;
+      }
+
+      if (window.PowerSystem && powerUnlockBox) {
+        const unlockedPower = PowerSystem.getPowerForArena(outcome.newArena.id);
+        if (unlockedPower) {
+          powerUnlockBox.style.display = 'flex';
+          const pIcon = document.getElementById('result-power-unlock-icon');
+          const pName = document.getElementById('result-power-unlock-name');
+          const pDesc = document.getElementById('result-power-unlock-desc');
+          const pCtrl = document.getElementById('result-power-unlock-controls');
+          if (pIcon) pIcon.innerText = unlockedPower.icon;
+          if (pName) pName.innerText = unlockedPower.name;
+          if (pDesc) pDesc.innerText = unlockedPower.description;
+          if (pCtrl) pCtrl.innerText = `💻 PC: ${unlockedPower.pcHint} • 📱 Celular: ${unlockedPower.mobileHint}`;
+        }
       }
     }
 
@@ -6747,6 +6855,222 @@ class FutmesaGame {
         currentNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }, 60);
+  }
+
+  // --- SISTEMA DE PODERES ESPECIAIS ---
+  getActiveMatchPower() {
+    if (this.isOnline || this.gameMode !== 'career' || !window.PowerSystem) return null;
+    const arenaPower = PowerSystem.getPowerForArena(this.arena);
+    if (!arenaPower) return null; // Quintal, Praia e Lendas não exibem poder
+    if (this.account && this.account.career && this.account.career.selectedPower) {
+      const selected = PowerSystem.getPowerById(this.account.career.selectedPower);
+      if (selected && PowerSystem.isPowerUnlocked(this.account.career, selected.id)) {
+        return selected;
+      }
+    }
+    return arenaPower;
+  }
+
+  resetMatchPowerState() {
+    this.armedPower = null;
+    this.ballTrailType = null;
+    this.ballTrailTimer = 0;
+    this.activePower = this.getActiveMatchPower();
+    this.powerCharges = this.activePower
+      ? ((window.POWERS_CONFIG && POWERS_CONFIG.maxUsesPerMatch) || 3)
+      : 0;
+    this.setupPowerButtonEvents();
+    this.updatePowerUI();
+  }
+
+  setupPowerButtonEvents() {
+    if (this._powerEventsBound) return;
+    this._powerEventsBound = true;
+    const hudBtn = document.getElementById('hud-power-btn');
+    const touchBtn = document.getElementById('btn-touch-power');
+    if (hudBtn) {
+      hudBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.activatePower();
+      });
+    }
+    if (touchBtn) {
+      touchBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.activatePower();
+      }, { passive: false });
+      touchBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.activatePower();
+      });
+    }
+  }
+
+  updatePowerUI() {
+    const hudBtn = document.getElementById('hud-power-btn');
+    const hudIcon = document.getElementById('hud-power-icon');
+    const hudName = document.getElementById('hud-power-name');
+    const hudCount = document.getElementById('hud-power-count');
+
+    const touchBtn = document.getElementById('btn-touch-power');
+    const touchIcon = document.getElementById('touch-power-icon');
+    const touchLabel = document.getElementById('touch-power-label');
+    const touchCount = document.getElementById('touch-power-count');
+
+    const showPower = Boolean(this.activePower && this.isMatchActive && !this.isOnline && this.gameMode === 'career');
+    if (!showPower) {
+      if (hudBtn) hudBtn.classList.remove('visible', 'armed', 'depleted');
+      if (touchBtn) touchBtn.classList.remove('visible', 'armed', 'depleted');
+      return;
+    }
+
+    const isArmed = Boolean(this.armedPower === this.activePower.id);
+    const isDepleted = this.powerCharges <= 0 && !isArmed;
+
+    if (hudBtn) {
+      hudBtn.classList.toggle('visible', !this.isTouchDevice);
+      hudBtn.classList.toggle('armed', isArmed);
+      hudBtn.classList.toggle('depleted', isDepleted);
+    }
+    if (hudIcon) hudIcon.innerText = this.activePower.icon;
+    if (hudName) hudName.innerText = isArmed ? `${this.activePower.name} (ATIVO)` : this.activePower.name;
+    if (hudCount) hudCount.innerText = String(this.powerCharges);
+
+    if (touchBtn) {
+      touchBtn.classList.toggle('visible', true);
+      touchBtn.classList.toggle('armed', isArmed);
+      touchBtn.classList.toggle('depleted', isDepleted);
+    }
+    if (touchIcon) touchIcon.innerText = this.activePower.icon;
+    if (touchLabel) touchLabel.innerText = isArmed ? 'Ativo!' : 'Poder';
+    if (touchCount) touchCount.innerText = String(this.powerCharges);
+  }
+
+  activatePower() {
+    if (!this.isMatchActive || this.isPaused || this.roundOver || this.isOnline) return;
+    if (this.gameMode !== 'career' || !this.activePower) return;
+    if (this.armedPower) return; // Não acumulativo enquanto já estiver armado
+    if (this.powerCharges <= 0) return;
+
+    const power = this.activePower;
+    if (power.type === 'instant' && power.id === 'teleport') {
+      this.powerCharges -= 1;
+      this.executeTeleportPower();
+      this.updatePowerUI();
+      return;
+    }
+
+    if (power.type === 'armed_kick') {
+      this.powerCharges -= 1;
+      this.armedPower = power.id;
+      this.showBanner(`${power.icon} ${power.name.toUpperCase()} ATIVADO!`, 'Acerte a bola para disparar!');
+      this.updatePowerUI();
+    }
+  }
+
+  executeTeleportPower() {
+    const tableHalf = CONFIG.tableLength / 2;
+    const tableLimitX = CONFIG.tableWidth / 2 + 0.45;
+    const oldPos = this.playerPos.clone();
+
+    let targetX = Math.max(-4.5, Math.min(4.5, this.ball.position.x));
+    let targetZ = Math.max(0.5, Math.min(tableHalf + 2.5, this.ball.position.z + 0.35));
+
+    // Garante que o jogador não fique preso dentro da mesa
+    if (Math.abs(targetX) < tableLimitX) {
+      targetZ = Math.max(tableHalf + 0.38, targetZ);
+    }
+
+    this.spawnPowerParticles(oldPos.clone().add(new THREE.Vector3(0, 0.9, 0)), 0xa855f7, 20, 2.8);
+    this.playerPos.set(targetX, 0, targetZ);
+    this.playerMesh.position.copy(this.playerPos);
+    this.spawnPowerParticles(this.playerPos.clone().add(new THREE.Vector3(0, 0.9, 0)), 0x38bdf8, 22, 3.2);
+
+    sounds.playTeleport();
+    this.showBanner('🌀 TELETRANSPORTE!', 'Posição alcançada instantaneamente!');
+  }
+
+  spawnPowerParticles(origin, colorHex, count = 16, speedScale = 3.0) {
+    if (!this.scene) return;
+    const geom = new THREE.SphereGeometry(0.065, 6, 6);
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 });
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.position.copy(origin);
+      this.scene.add(mesh);
+      const angle = Math.random() * Math.PI * 2;
+      const spd = (0.4 + Math.random() * 0.8) * speedScale;
+      this.powerParticles.push({
+        mesh,
+        vel: new THREE.Vector3(Math.cos(angle) * spd, (0.4 + Math.random() * 1.1) * speedScale * 0.55, Math.sin(angle) * spd),
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7
+      });
+    }
+  }
+
+  updatePowerEffects(dt) {
+    if (this.ballTrailTimer > 0 && this.ballTrailType) {
+      this.ballTrailTimer -= dt;
+      this.ballTrailSpawnAccum += dt;
+      if (this.ballTrailSpawnAccum >= 0.025) {
+        this.ballTrailSpawnAccum = 0;
+        const color = (this.ballTrailType === 'fire') ? 0xf97316 : 0x7dd3fc;
+        this.spawnPowerParticles(this.ball.position, color, 2, 0.9);
+      }
+      if (this.ballTrailTimer <= 0) {
+        this.ballTrailType = null;
+      }
+    }
+
+    for (let i = this.powerParticles.length - 1; i >= 0; i--) {
+      const p = this.powerParticles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.scene.remove(p.mesh);
+        if (p.mesh.material) p.mesh.material.dispose();
+        this.powerParticles.splice(i, 1);
+        continue;
+      }
+      p.mesh.position.addScaledVector(p.vel, dt);
+      p.mesh.material.opacity = Math.max(0, p.life / p.maxLife);
+      const s = Math.max(0.2, p.life / p.maxLife);
+      p.mesh.scale.set(s, s, s);
+    }
+  }
+
+  renderPowerSelector() {
+    const widget = document.getElementById('power-selector-widget');
+    const listEl = document.getElementById('power-widget-list');
+    if (!widget || !listEl || !window.PowerSystem || !this.account || !this.account.career) return;
+
+    const career = this.account.career;
+    const unlocked = PowerSystem.getUnlockedPowers(career);
+    widget.classList.add('visible');
+    listEl.innerHTML = '';
+
+    if (unlocked.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'power-widget-empty';
+      empty.innerText = 'Nenhum poder desbloqueado ainda. Alcance 300 🏆 (Desafio das Ruas) para liberar o Teletransporte!';
+      listEl.appendChild(empty);
+      return;
+    }
+
+    unlocked.forEach((power) => {
+      const isSelected = career.selectedPower === power.id || (!career.selectedPower && PowerSystem.getPowerForArena(career.currentArena)?.id === power.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `power-option-btn ${isSelected ? 'selected' : ''}`;
+      btn.innerHTML = `<span style="font-size:18px;">${power.icon}</span><span>${power.name}</span>`;
+      btn.addEventListener('click', () => {
+        career.selectedPower = power.id;
+        this.saveAccount();
+        this.renderPowerSelector();
+      });
+      listEl.appendChild(btn);
+    });
   }
 }
 

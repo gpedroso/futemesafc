@@ -250,6 +250,7 @@ class CareerSystem {
       playedArenas: ['backyard'],
       trainingCompleted: Boolean(hasLegacyProgress),
       winStreak: 0,
+      selectedPower: null,
       settledMatchIds: [],
       stats: {
         matchesPlayed: 0,
@@ -300,6 +301,7 @@ class CareerSystem {
         ? rawCareer.trainingCompleted
         : Boolean(hasLegacyProgress),
       winStreak: Math.max(0, Math.floor(Number(rawCareer.winStreak) || 0)),
+      selectedPower: typeof rawCareer.selectedPower === 'string' ? rawCareer.selectedPower : null,
       settledMatchIds: Array.isArray(rawCareer.settledMatchIds)
         ? rawCareer.settledMatchIds.slice(-30)
         : [],

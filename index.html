@@ -1763,6 +1763,197 @@
       font-weight: 900;
       color: #ffffff;
     }
+
+    /* --- PODERES ESPECIAIS --- */
+    #hud-power-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 26px;
+      z-index: 26;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 16px;
+      border: 2px solid rgba(251, 191, 36, 0.75);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(30, 41, 59, 0.92));
+      color: #fff;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), 0 0 18px rgba(251, 191, 36, 0.25);
+      transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+      pointer-events: auto;
+    }
+    #hud-power-btn.visible {
+      display: flex;
+    }
+    #hud-power-btn.armed {
+      border-color: #4ade80;
+      box-shadow: 0 0 26px rgba(74, 222, 128, 0.7);
+      transform: scale(1.05);
+    }
+    #hud-power-btn.depleted {
+      opacity: 0.45;
+      filter: grayscale(0.8);
+      cursor: not-allowed;
+    }
+    .power-icon-wrap {
+      font-size: 22px;
+      line-height: 1;
+    }
+    .power-meta-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1.15;
+    }
+    .power-name-label {
+      font-size: 12px;
+      color: #fde68a;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .power-key-label {
+      font-size: 11px;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+    .power-charges-badge {
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #fbbf24;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+    .touch-btn.power {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.92), rgba(217, 119, 6, 0.92));
+      border-color: #fde68a;
+      color: #0f172a;
+      position: relative;
+      display: none;
+    }
+    .touch-btn.power.visible {
+      display: flex;
+    }
+    .touch-btn.power.armed {
+      box-shadow: 0 0 22px rgba(74, 222, 128, 0.9);
+      border-color: #4ade80;
+    }
+    .touch-btn.power.depleted {
+      opacity: 0.45;
+      filter: grayscale(0.8);
+    }
+    .touch-power-count {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #fbbf24;
+      border: 2px solid #fbbf24;
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Seletor de Poderes no canto inferior direito do Menu Principal */
+    #power-selector-widget {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 55;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      width: min(290px, 88vw);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      text-align: left;
+    }
+    #power-selector-widget.visible {
+      display: flex;
+    }
+    .power-widget-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: #fde68a;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .power-widget-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .power-option-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s;
+      touch-action: manipulation;
+    }
+    .power-option-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .power-option-btn.selected {
+      background: rgba(251, 191, 36, 0.18);
+      border-color: #fbbf24;
+      color: #fff;
+    }
+    .power-widget-empty {
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.35;
+    }
+    .result-power-unlock-box {
+      display: none;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(249, 115, 22, 0.2));
+      border: 2px solid #c084fc;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      animation: unlockPulse 1.4s ease-in-out infinite alternate;
+    }
+    .result-power-desc {
+      font-size: 12px;
+      color: #e2e8f0;
+      line-height: 1.35;
+    }
+    .result-power-controls {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fde68a;
+      margin-top: 2px;
+    }
   </style>
   <!-- Three.js UMD via CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1863,6 +2054,11 @@
       </div>
     </div>
     <div class="touch-actions">
+      <button class="touch-btn power" id="btn-touch-power" type="button">
+        <span class="touch-power-count" id="touch-power-count">3</span>
+        <span class="btn-emoji" id="touch-power-icon">🌀</span>
+        <span id="touch-power-label">Poder</span>
+      </button>
       <button class="touch-btn serve" id="btn-touch-serve" type="button">
         <span class="btn-emoji">🚀</span>
         <span>Saque</span>
@@ -1936,8 +2132,16 @@
       <div>🚀 <strong id="hint-key-serve">Tecla [F]</strong>: Saque com efeito</div>
       <div>⚽ <strong id="hint-key-control">Tecla [Z]</strong>: Ajeita macio no ar (até 80 toques)</div>
       <div>🎯 <strong id="hint-key-kick">Tecla [X]</strong>: Chuta com força para a mesa</div>
+      <div>⚡ <strong>Tecla [C]</strong>: Poder Especial (Carreira)</div>
       <div>🔍 <strong>Scroll do Mouse</strong>: Ajusta o Zoom da câmera</div>
       <div>🏟️ <strong>Torcida FIFA</strong>: Figurino e arquibancadas autênticas</div>
+    </div>
+
+    <div id="power-selector-widget">
+      <div class="power-widget-title">
+        <span>⚡ Poderes Desbloqueados</span>
+      </div>
+      <div class="power-widget-list" id="power-widget-list"></div>
     </div>
   </div>
 
@@ -2265,6 +2469,14 @@
         <div class="result-unlock-name" id="result-unlock-name">Praia</div>
       </div>
 
+      <div class="result-power-unlock-box" id="result-power-unlock-box">
+        <div class="result-unlock-icon" id="result-power-unlock-icon">🌀</div>
+        <div class="result-unlock-title">NOVO PODER DESBLOQUEADO!</div>
+        <div class="result-unlock-name" id="result-power-unlock-name">Teletransporte</div>
+        <div class="result-power-desc" id="result-power-unlock-desc"></div>
+        <div class="result-power-controls" id="result-power-unlock-controls"></div>
+      </div>
+
       <div style="width: 100%;" id="result-progress-wrapper">
         <div class="career-progress-track">
           <div class="career-progress-fill" id="result-progress-fill"></div>
@@ -2279,9 +2491,19 @@
     </div>
   </div>
 
+  <button id="hud-power-btn" type="button">
+    <span class="power-icon-wrap" id="hud-power-icon">🌀</span>
+    <span class="power-meta-wrap">
+      <span class="power-name-label" id="hud-power-name">Teletransporte</span>
+      <span class="power-key-label">Tecla [C]</span>
+    </span>
+    <span class="power-charges-badge" id="hud-power-count">3</span>
+  </button>
+
   <!-- Three.js + PeerJS + MQTT.js -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js"></script>
+  <script src="powers.js"></script>
   <script src="career.js"></script>
   <script src="multiplayer.js"></script>
   <script src="game.js"></script>
