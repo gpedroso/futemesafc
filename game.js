@@ -206,6 +206,10 @@ class FutmesaGame {
     this.ballTrailType = null;
     this.ballTrailTimer = 0;
     this.ballTrailSpawnAccum = 0;
+    this.tutorialActive = false;
+    this.tutorialStep = 0;
+    this.tutorialMoveTime = 0;
+    this.tutorialStandalone = false;
 
     // Estado da Conta e Progresso Salvo
     this.accountStorageKey = 'futmesa_account_v1';
@@ -4228,6 +4232,8 @@ class FutmesaGame {
     const btnArenaBack = document.getElementById('btn-arena-back');
     const btnAmador = document.getElementById('btn-diff-amador');
     const btnAvancado = document.getElementById('btn-diff-avancado');
+    const btnTutorial = document.getElementById('btn-diff-tutorial');
+    const btnTutorialExit = document.getElementById('btn-tutorial-exit');
     const btnGym = document.getElementById('btn-arena-gym');
     const btnBeach = document.getElementById('btn-arena-beach');
     const btnBackyard = document.getElementById('btn-arena-backyard');
@@ -4303,6 +4309,7 @@ class FutmesaGame {
       diffOverlay.style.display = 'none';
       if (this.gameMode === 'mandatory_training') {
         this.startArenaMatch('backyard', 'mandatory_training', level);
+        this.startInteractiveTutorial(false);
         return;
       }
       this.refreshTrainingArenaCards();
@@ -4317,6 +4324,23 @@ class FutmesaGame {
 
     btnAmador.addEventListener('click', () => selectDifficulty('amador'));
     btnAvancado.addEventListener('click', () => selectDifficulty('avancado'));
+    if (btnTutorial) {
+      btnTutorial.addEventListener('click', () => {
+        diffOverlay.style.display = 'none';
+        const mode = (this.gameMode === 'mandatory_training') ? 'mandatory_training' : 'training';
+        this.startArenaMatch('backyard', mode, 'amador');
+        this.startInteractiveTutorial(mode === 'training');
+      });
+    }
+    if (btnTutorialExit) {
+      btnTutorialExit.addEventListener('click', () => {
+        this.stopInteractiveTutorial();
+        if (this.tutorialStandalone) {
+          this.isMatchActive = false;
+          this.returnToMenu();
+        }
+      });
+    }
     btnGym.addEventListener('click', () => startWithArena('gym'));
     btnBeach.addEventListener('click', () => startWithArena('beach'));
     if (btnBackyard) btnBackyard.addEventListener('click', () => startWithArena('backyard'));
@@ -4737,6 +4761,9 @@ class FutmesaGame {
       this.multiplayer.send({ type: 'event', kind: 'sound', sound: 'kick', who: 'player', kickSide: 'right' });
     }
     this.updateHUD();
+    if (this.tutorialActive && this.tutorialStep === 1) {
+      this.advanceTutorialStep(2);
+    }
   }
 
   cpuServe() {
@@ -4760,6 +4787,9 @@ class FutmesaGame {
     this.cpuMesh.userData.kickTimer = 0.35;
     this.cpuMesh.userData.kickSide = 'right';
     this.updateHUD();
+    if (this.tutorialActive && this.tutorialStep === 1) {
+      this.advanceTutorialStep(2);
+    }
   }
 
   tryExecuteControl() {
@@ -4840,6 +4870,9 @@ class FutmesaGame {
       });
     }
     this.updateHUD();
+    if (this.tutorialActive && this.tutorialStep === 2) {
+      this.advanceTutorialStep(3);
+    }
     return true;
   }
 
@@ -4928,6 +4961,9 @@ class FutmesaGame {
         this.multiplayer.send({ type: 'event', kind: 'sound', sound: 'kick', who: 'player', kickSide: 'right' });
       }
       this.updateHUD();
+      if (this.tutorialActive && this.tutorialStep === 3) {
+        this.completeInteractiveTutorial();
+      }
     }
   }
 
@@ -5099,6 +5135,9 @@ class FutmesaGame {
       sounds.playKick();
       this.cpuMesh.userData.kickTimer = 0.35;
       this.updateHUD();
+      if (this.tutorialActive && this.tutorialStep === 3) {
+        this.completeInteractiveTutorial();
+      }
     }
   }
 
@@ -5336,6 +5375,12 @@ class FutmesaGame {
       moveInput.normalize();
       activePos.addScaledVector(moveInput, CONFIG.playerSpeed * moveMag * dt);
       activeMesh.userData.walkCycle += dt * (11 * moveMag);
+      if (!isGuest && this.tutorialActive && this.tutorialStep === 0) {
+        this.tutorialMoveTime += dt;
+        if (this.tutorialMoveTime >= 0.85) {
+          this.advanceTutorialStep(1);
+        }
+      }
     }
 
     const tableLimitZ = CONFIG.tableLength / 2 + 0.4;
@@ -5789,6 +5834,8 @@ class FutmesaGame {
     }
     const mobileControls = document.getElementById('mobile-controls');
     if (mobileControls) mobileControls.classList.remove('visible');
+    const tutCard = document.getElementById('tutorial-hud-card');
+    if (tutCard) tutCard.classList.remove('visible');
     const warnEl = document.getElementById('pause-career-warning');
     if (warnEl) {
       warnEl.style.display = (!this.isOnline && this.gameMode === 'career' && this.isMatchActive && !this.matchSettled)
@@ -5810,6 +5857,10 @@ class FutmesaGame {
     } else if (this.canvas.requestPointerLock) {
       this.canvas.requestPointerLock();
     }
+    if (this.tutorialActive) {
+      const tutCard = document.getElementById('tutorial-hud-card');
+      if (tutCard) tutCard.classList.add('visible');
+    }
   }
 
   returnToMenu() {
@@ -5821,6 +5872,8 @@ class FutmesaGame {
     if (pauseOverlay) pauseOverlay.style.display = 'none';
     const mobileControls = document.getElementById('mobile-controls');
     if (mobileControls) mobileControls.classList.remove('visible');
+    const tutCard = document.getElementById('tutorial-hud-card');
+    if (tutCard) tutCard.classList.remove('visible');
 
     // Abandonar partida válida do modo Carreira conta como derrota
     if (!this.isOnline && this.gameMode === 'career' && this.isMatchActive && !this.matchSettled && this.account) {
@@ -5867,6 +5920,7 @@ class FutmesaGame {
 
     const startOverlay = document.getElementById('start-overlay');
     if (startOverlay) startOverlay.style.display = 'flex';
+    this.stopInteractiveTutorial();
     this.resetMatch();
     this.resetMatchPowerState();
     this.applyAccountToUI();
@@ -6139,6 +6193,9 @@ class FutmesaGame {
     this.playerMesh.position.copy(this.playerPos);
     this.cpuMesh.position.copy(this.cpuPos);
     this.updateHUD();
+    if (this.tutorialActive && this.tutorialStep === 1) {
+      this.advanceTutorialStep(2);
+    }
   }
 
   resumeSavedMatch() {
@@ -7071,6 +7128,101 @@ class FutmesaGame {
       });
       listEl.appendChild(btn);
     });
+  }
+
+  // --- TUTORIAL INTERATIVO (TREINO OBRIGATÓRIO E ABA TREINO) ---
+  startInteractiveTutorial(standalone = false) {
+    this.tutorialActive = true;
+    this.tutorialStandalone = Boolean(standalone);
+    this.tutorialStep = 0;
+    this.tutorialMoveTime = 0;
+    this.updateTutorialHUD();
+    const card = document.getElementById('tutorial-hud-card');
+    if (card) card.classList.add('visible');
+  }
+
+  stopInteractiveTutorial() {
+    this.tutorialActive = false;
+    this.tutorialStep = 0;
+    this.tutorialMoveTime = 0;
+    const card = document.getElementById('tutorial-hud-card');
+    if (card) card.classList.remove('visible');
+  }
+
+  advanceTutorialStep(nextStep) {
+    if (!this.tutorialActive) return;
+    this.tutorialStep = nextStep;
+    sounds.playPointCheer();
+    this.updateTutorialHUD();
+  }
+
+  updateTutorialHUD() {
+    const pill = document.getElementById('tutorial-step-pill');
+    const title = document.getElementById('tutorial-hud-title');
+    const desc = document.getElementById('tutorial-hud-desc');
+    const fill = document.getElementById('tutorial-progress-fill');
+    if (!pill || !title || !desc || !fill) return;
+
+    const kServe = this.formatKeyLabel(this.settings.keybinds.serve);
+    const kControl = this.formatKeyLabel(this.settings.keybinds.control);
+    const kKick = this.formatKeyLabel(this.settings.keybinds.kick);
+
+    const steps = [
+      {
+        title: '1. Movimentação na Quadra',
+        desc: this.isTouchDevice
+          ? 'Use o joystick na tela para se movimentar pela quadra.'
+          : 'Use as teclas W A S D ou Setas para se movimentar pela quadra.'
+      },
+      {
+        title: '2. Saque Inicial',
+        desc: this.isTouchDevice
+          ? 'Toque no botão 🚀 Saque para lançar a bola na mesa.'
+          : `Pressione [${kServe}] para sacar a bola na mesa adversária.`
+      },
+      {
+        title: '3. Ajeitar a Bola no Ar',
+        desc: this.isTouchDevice
+          ? 'Quando a bola voltar para o seu lado, toque em ⚽ Ajeitar para levantar no ar.'
+          : `Quando a bola voltar para o seu lado, pressione [${kControl}] para ajeitar no ar.`
+      },
+      {
+        title: '4. Chute Final',
+        desc: this.isTouchDevice
+          ? 'Agora toque em 🎯 Chutar perto da bola para finalizar na mesa!'
+          : `Agora pressione [${kKick}] perto da bola para chutar na mesa adversária!`
+      }
+    ];
+
+    const idx = Math.max(0, Math.min(steps.length - 1, this.tutorialStep));
+    pill.innerText = `Tutorial • Passo ${idx + 1} de ${steps.length}`;
+    title.innerText = steps[idx].title;
+    desc.innerText = steps[idx].desc;
+    fill.style.width = `${((idx + 1) / steps.length) * 100}%`;
+  }
+
+  completeInteractiveTutorial() {
+    if (!this.tutorialActive) return;
+    this.tutorialActive = false;
+    sounds.playPointCheer();
+
+    const card = document.getElementById('tutorial-hud-card');
+    if (card) card.classList.remove('visible');
+
+    if (this.tutorialStandalone) {
+      this.showBanner('🎓 TUTORIAL CONCLUÍDO!', 'Você dominou movimentação, saque, domínio e chute!');
+      setTimeout(() => {
+        this.isMatchActive = false;
+        if (document.pointerLockElement === this.canvas && document.exitPointerLock) {
+          document.exitPointerLock();
+        }
+        const mobileControls = document.getElementById('mobile-controls');
+        if (mobileControls) mobileControls.classList.remove('visible');
+        this.showCareerResultOverlay(null, false, false, true);
+      }, 1500);
+    } else {
+      this.showBanner('🎓 TUTORIAL CONCLUÍDO!', 'Continue jogando a partida de estreia para liberar o Modo Carreira!');
+    }
   }
 }
 
