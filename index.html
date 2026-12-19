@@ -1769,7 +1769,7 @@
       position: fixed;
       bottom: 24px;
       right: 26px;
-      z-index: 26;
+      z-index: 40;
       display: none;
       align-items: center;
       gap: 10px;
@@ -1969,21 +1969,31 @@
     }
     #tutorial-hud-card {
       position: fixed;
-      top: 76px;
+      top: 96px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 28;
+      z-index: 45;
       display: none;
       flex-direction: column;
-      gap: 6px;
-      width: min(440px, 90vw);
-      background: rgba(15, 23, 42, 0.92);
+      gap: 8px;
+      width: min(500px, 92vw);
+      background: rgba(15, 23, 42, 0.95);
       border: 2px solid #c084fc;
-      border-radius: 16px;
-      padding: 12px 16px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      border-radius: 18px;
+      padding: 14px 18px;
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.7), 0 0 22px rgba(168, 85, 247, 0.3);
       pointer-events: auto;
       text-align: center;
+    }
+    .tutorial-action-phrase {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(56, 189, 248, 0.2));
+      border: 1.5px solid rgba(192, 132, 252, 0.75);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 900;
+      color: #fde68a;
+      letter-spacing: 0.3px;
     }
     #tutorial-hud-card.visible {
       display: flex;
@@ -2577,17 +2587,18 @@
     <span class="power-icon-wrap" id="hud-power-icon">🌀</span>
     <span class="power-meta-wrap">
       <span class="power-name-label" id="hud-power-name">Teletransporte</span>
-      <span class="power-key-label">Tecla [C]</span>
+      <span class="power-key-label" id="hud-power-key">Tecla [C]</span>
     </span>
-    <span class="power-charges-badge" id="hud-power-count">3</span>
+    <span class="power-charges-badge" id="hud-power-count">Usos: 0/3</span>
   </button>
 
   <div id="tutorial-hud-card">
     <div class="tutorial-hud-top">
-      <span class="tutorial-step-pill" id="tutorial-step-pill">Passo 1 de 4</span>
+      <span class="tutorial-step-pill" id="tutorial-step-pill">Tutorial • Passo 1 de 4</span>
       <button class="mp-action-btn secondary" id="btn-tutorial-exit" type="button" style="padding: 4px 10px; font-size: 11px;">✖ Sair</button>
     </div>
-    <div class="tutorial-hud-title" id="tutorial-hud-title">Movimentação</div>
+    <div class="tutorial-hud-title" id="tutorial-hud-title">1. Movimentação na Quadra</div>
+    <div class="tutorial-action-phrase" id="tutorial-action-phrase">👉 MOVA-SE COM W A S D OU SETAS</div>
     <div class="tutorial-hud-desc" id="tutorial-hud-desc">Use W A S D ou Setas para se movimentar pela quadra.</div>
     <div class="tutorial-progress-track">
       <div class="tutorial-progress-fill" id="tutorial-progress-fill"></div>

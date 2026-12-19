@@ -1,4 +1,4 @@
-const CACHE_NAME = 'futmesa-3d-v15';
+const CACHE_NAME = 'futmesa-3d-v16';
 const APP_SHELL = [
   './',
   './index.html',

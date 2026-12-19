@@ -5520,6 +5520,9 @@ class FutmesaGame {
       } else if (this.arena === 'airplane') {
         this.updateAirplane(dt, timeInSeconds);
         this.updatePowerEffects(dt);
+        if (this.tutorialActive) {
+          this.updateTutorialDynamicPhrase();
+        }
       } else if (this.arena === 'legends') {
         this.updateLegends(dt, timeInSeconds);
       } else if (this.arena === 'street') {
@@ -6968,6 +6971,7 @@ class FutmesaGame {
     const hudBtn = document.getElementById('hud-power-btn');
     const hudIcon = document.getElementById('hud-power-icon');
     const hudName = document.getElementById('hud-power-name');
+    const hudKey = document.getElementById('hud-power-key');
     const hudCount = document.getElementById('hud-power-count');
 
     const touchBtn = document.getElementById('btn-touch-power');
@@ -6982,6 +6986,8 @@ class FutmesaGame {
       return;
     }
 
+    const maxUses = (window.POWERS_CONFIG && POWERS_CONFIG.maxUsesPerMatch) || 3;
+    const usedCount = Math.max(0, maxUses - this.powerCharges);
     const isArmed = Boolean(this.armedPower === this.activePower.id);
     const isDepleted = this.powerCharges <= 0 && !isArmed;
 
@@ -6992,7 +6998,8 @@ class FutmesaGame {
     }
     if (hudIcon) hudIcon.innerText = this.activePower.icon;
     if (hudName) hudName.innerText = isArmed ? `${this.activePower.name} (ATIVO)` : this.activePower.name;
-    if (hudCount) hudCount.innerText = String(this.powerCharges);
+    if (hudKey) hudKey.innerText = isArmed ? 'Acerte a bola!' : `Tecla [C] • Restam ${this.powerCharges}`;
+    if (hudCount) hudCount.innerText = `Usos: ${usedCount}/${maxUses}`;
 
     if (touchBtn) {
       touchBtn.classList.toggle('visible', true);
@@ -7199,6 +7206,60 @@ class FutmesaGame {
     title.innerText = steps[idx].title;
     desc.innerText = steps[idx].desc;
     fill.style.width = `${((idx + 1) / steps.length) * 100}%`;
+    this.updateTutorialDynamicPhrase();
+  }
+
+  updateTutorialDynamicPhrase() {
+    if (!this.tutorialActive) return;
+    const phraseEl = document.getElementById('tutorial-action-phrase');
+    if (!phraseEl) return;
+
+    const kServe = this.formatKeyLabel(this.settings.keybinds.serve);
+    const kControl = this.formatKeyLabel(this.settings.keybinds.control);
+    const kKick = this.formatKeyLabel(this.settings.keybinds.kick);
+
+    let phrase = '';
+    if (this.tutorialStep === 0) {
+      phrase = this.isTouchDevice
+        ? '👉 ARRASTE O JOYSTICK NA TELA PARA ANDAR PELA QUADRA!'
+        : '👉 ANDE PELA QUADRA USANDO W, A, S, D (OU SETAS)!';
+    } else if (this.tutorialStep === 1) {
+      if (this.isWaitingServe && this.server === 'player') {
+        phrase = this.isTouchDevice
+          ? '👉 TOQUE NO BOTÃO 🚀 SAQUE PARA SACAR!'
+          : `👉 PRESSIONE [${kServe}] PARA SACAR A BOLA NA MESA!`;
+      } else {
+        phrase = '⏳ AGUARDE O PRÓXIMO SAQUE PARA SACAR...';
+      }
+    } else if (this.tutorialStep === 2) {
+      if (this.isWaitingServe && this.server === 'player') {
+        phrase = this.isTouchDevice
+          ? '👉 TOQUE EM 🚀 SAQUE PARA COLOCAR A BOLA EM JOGO!'
+          : `👉 APERTE [${kServe}] PARA SACAR E DEPOIS AJEITAR A VOLTA!`;
+      } else if (this.ball.position.z > 0.05) {
+        phrase = this.isTouchDevice
+          ? '👉 CHEGUE PERTO DA BOLA E TOQUE EM ⚽ AJEITAR!'
+          : `👉 CHEGUE PERTO DA BOLA E APERTE [${kControl}] PARA AJEITAR NO AR!`;
+      } else {
+        phrase = '⏳ AGUARDE A BOLA VOLTAR PARA O SEU LADO DA QUADRA...';
+      }
+    } else if (this.tutorialStep === 3) {
+      if (this.isWaitingServe && this.server === 'player') {
+        phrase = this.isTouchDevice
+          ? '👉 TOQUE EM 🚀 SAQUE PARA COLOCAR A BOLA EM JOGO!'
+          : `👉 APERTE [${kServe}] PARA SACAR E DEPOIS CHUTAR!`;
+      } else if (this.ball.position.z > 0.05) {
+        phrase = this.isTouchDevice
+          ? '👉 AGORA TOQUE EM 🎯 CHUTAR PERTO DA BOLA!'
+          : `👉 AGORA APERTE [${kKick}] PERTO DA BOLA PARA CHUTAR NA MESA!`;
+      } else {
+        phrase = '⏳ PREPARE-SE! QUANDO A BOLA VOLTAR, CHUTE PARA FINALIZAR!';
+      }
+    }
+
+    if (phraseEl.innerText !== phrase) {
+      phraseEl.innerText = phrase;
+    }
   }
 
   completeInteractiveTutorial() {
