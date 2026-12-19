@@ -4787,9 +4787,6 @@ class FutmesaGame {
     this.cpuMesh.userData.kickTimer = 0.35;
     this.cpuMesh.userData.kickSide = 'right';
     this.updateHUD();
-    if (this.tutorialActive && this.tutorialStep === 1) {
-      this.advanceTutorialStep(2);
-    }
   }
 
   tryExecuteControl() {
@@ -6196,9 +6193,6 @@ class FutmesaGame {
     this.playerMesh.position.copy(this.playerPos);
     this.cpuMesh.position.copy(this.cpuPos);
     this.updateHUD();
-    if (this.tutorialActive && this.tutorialStep === 1) {
-      this.advanceTutorialStep(2);
-    }
   }
 
   resumeSavedMatch() {
@@ -6206,6 +6200,9 @@ class FutmesaGame {
     this.restoreSavedMatch(this.account.activeMatch);
     this.isPaused = false;
     this.isMatchActive = true;
+    if (this.gameMode === 'mandatory_training') {
+      this.startInteractiveTutorial(false);
+    }
 
     const startOverlay = document.getElementById('start-overlay');
     const diffOverlay = document.getElementById('difficulty-overlay');
@@ -7145,7 +7142,10 @@ class FutmesaGame {
     this.tutorialMoveTime = 0;
     this.updateTutorialHUD();
     const card = document.getElementById('tutorial-hud-card');
-    if (card) card.classList.add('visible');
+    if (card) {
+      card.classList.add('visible');
+      card.style.display = 'flex';
+    }
   }
 
   stopInteractiveTutorial() {
@@ -7153,7 +7153,10 @@ class FutmesaGame {
     this.tutorialStep = 0;
     this.tutorialMoveTime = 0;
     const card = document.getElementById('tutorial-hud-card');
-    if (card) card.classList.remove('visible');
+    if (card) {
+      card.classList.remove('visible');
+      card.style.display = '';
+    }
   }
 
   advanceTutorialStep(nextStep) {
